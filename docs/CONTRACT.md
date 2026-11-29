@@ -79,5 +79,15 @@ Enable `tunzip-core = { workspace = true, features = ["mock"] }` in `[dev-depend
 
 ## MCP Integration Boundary (`crates/tunzip-mcp`)
 
-- `tunzip_mcp::serve_stdio(service: Arc<dyn TunzipService>, elicit_consent: bool) -> anyhow::Result<()>`
-- `tunzip_mcp::serve_http(service: Arc<dyn TunzipService>, options: HttpServerOptions) -> anyhow::Result<()>`
+Primary entrypoints (enabled with default interactive elicitation consent):
+
+```rust
+pub async fn serve_stdio(svc: Arc<dyn TunzipService>) -> anyhow::Result<()>;
+pub async fn serve_http(
+    svc: Arc<dyn TunzipService>,
+    addr: SocketAddr,
+    token: Option<String>,
+) -> anyhow::Result<()>;
+```
+
+Optional configuration helpers (`HttpServerOptions`, `serve_stdio_with_consent`, `serve_http_with_options`) are also exported for callers that want to override `elicit_consent` from `Config::mcp_elicit_consent`.
