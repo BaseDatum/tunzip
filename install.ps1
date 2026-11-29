@@ -22,7 +22,7 @@ $ProgressPreference = 'SilentlyContinue'
 
 # Embedded minisign public key (RW...) for BaseDatum/tunzip releases.
 # Populate this value once the production release signing keypair is provisioned.
-$EmbeddedMinisignPubKey = ''
+$EmbeddedMinisignPubKey = 'RWR+wcIcy/XydbJUwRjiS5LwQIalC+as4l4FWqBqQaHnrxvcgP0QSVwh'
 $MinisignPubKey = if ($env:TUNZIP_MINISIGN_PUBKEY) { $env:TUNZIP_MINISIGN_PUBKEY } else { $EmbeddedMinisignPubKey }
 
 if (-not $InstallDir) {

@@ -16,7 +16,7 @@ REPO="${TUNZIP_REPO:-BaseDatum/tunzip}"
 INSTALL_DIR="${TUNZIP_INSTALL_DIR:-${HOME}/.local/bin}"
 # Embedded minisign public key (RW...) for BaseDatum/tunzip releases.
 # Populate this value once the production release signing keypair is provisioned.
-EMBEDDED_MINISIGN_PUBKEY=""
+EMBEDDED_MINISIGN_PUBKEY="RWR+wcIcy/XydbJUwRjiS5LwQIalC+as4l4FWqBqQaHnrxvcgP0QSVwh"
 MINISIGN_PUBKEY="${TUNZIP_MINISIGN_PUBKEY:-$EMBEDDED_MINISIGN_PUBKEY}"
 
 say() {
