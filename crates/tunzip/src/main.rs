@@ -677,17 +677,17 @@ async fn cmd_mcp(
                 Some(t) if !t.trim().is_empty() => t,
                 _ => tunzip_core::load_or_create_mcp_token(&data_dir)?,
             };
-            tunzip_mcp::serve_http(
+            tunzip_mcp::serve_http_with_options(
                 svc,
                 tunzip_mcp::HttpServerOptions {
                     addr,
-                    bearer_token,
+                    bearer_token: Some(bearer_token),
                     elicit_consent: cfg.mcp_elicit_consent,
                 },
             )
             .await
         }
-        None => tunzip_mcp::serve_stdio(svc, cfg.mcp_elicit_consent).await,
+        None => tunzip_mcp::serve_stdio_with_consent(svc, cfg.mcp_elicit_consent).await,
     };
     handle.shutdown().await;
     res
