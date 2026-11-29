@@ -169,8 +169,8 @@ jobs:
           set -euo pipefail
           BIN="target/${TARGET}/release/tunzip"
 
-          if [[ -z "$APPLE_SIGNING_CERT_P12" || -z "$APPLE_SIGNING_IDENTITY" ]]; then
-            echo "::warning::APPLE_SIGNING_CERT_P12 / APPLE_SIGNING_IDENTITY not set; skipping macOS codesign and notarization"
+          if [[ -z "$APPLE_SIGNING_CERT_P12" || -z "$APPLE_SIGNING_IDENTITY" || -z "$APPLE_SIGNING_CERT_PASSWORD" ]]; then
+            echo "::warning::APPLE_SIGNING_CERT_P12 / _IDENTITY / _PASSWORD not all set; skipping macOS codesign and notarization"
             exit 0
           fi
 
@@ -261,7 +261,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.local/bin:$PATH"
           python3 -m ziglang version
-          cargo zigbuild --version
+          cargo-zigbuild --version
 
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
