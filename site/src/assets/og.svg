@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#181818" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Pure black field with hairline engineering grid -->
+  <rect width="1200" height="630" fill="#000000"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+
+  <!-- Outer registration frame & corner crosshairs -->
+  <rect x="36" y="36" width="1128" height="558" fill="none" stroke="#333333" stroke-width="1.5"/>
+  <path d="M36 56 V36 H56 M1144 36 H1164 V56 M36 574 V594 H56 M1144 594 H1164 V574" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+
+  <!-- Top telemetry header -->
+  <rect x="72" y="72" width="16" height="16" fill="#ffffff"/>
+  <text x="104" y="86" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="700" letter-spacing="4">TUN.ZIP // BLIND-EDGE HTTPS TUNNEL</text>
+  <text x="1128" y="86" text-anchor="end" fill="#a3a3a3" font-family="DejaVu Sans Mono, monospace" font-size="16" letter-spacing="2">FREE · AGENT-FIRST · BY BASEDATUM</text>
+  <line x1="72" y1="108" x2="1128" y2="108" stroke="#262626" stroke-width="1.5"/>
+
+  <!-- Main Title -->
+  <text x="72" y="198" fill="#ffffff" font-family="DejaVu Sans, sans-serif" font-size="76" font-weight="700" letter-spacing="-2">Local TLS. Blind edge.</text>
+  <text x="72" y="246" fill="#b3b3b3" font-family="DejaVu Sans Mono, monospace" font-size="22">Private keys never leave your machine. End-to-end encrypted shares for humans &amp; MCP agents.</text>
+
+  <!-- Blind-Edge Schematic Diagram -->
+  <!-- Box 1: Visitor -->
+  <rect x="72" y="310" width="210" height="150" fill="#080808" stroke="#ffffff" stroke-width="2"/>
+  <text x="92" y="344" fill="#a3a3a3" font-family="DejaVu Sans Mono, monospace" font-size="13" letter-spacing="2">01 // VISITOR</text>
+  <text x="92" y="380" fill="#ffffff" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700">HTTPS Client</text>
+  <text x="92" y="410" fill="#a3a3a3" font-family="DejaVu Sans Mono, monospace" font-size="14">TCP 443 · TLS 1.3</text>
+  <text x="92" y="434" fill="#a3a3a3" font-family="DejaVu Sans Mono, monospace" font-size="14">SNI: app.tun.zip</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="282" y1="385" x2="344" y2="385" stroke="#ffffff" stroke-width="2"/>
+  <polygon points="344,378 358,385 344,392" fill="#ffffff"/>
+  <text x="319" y="370" text-anchor="middle" fill="#a3a3a3" font-family="DejaVu Sans Mono, monospace" font-size="11">TLS</text>
+
+  <!-- Box 2: Blind Edge -->
+  <rect x="358" y="310" width="244" height="150" fill="#080808" stroke="#737373" stroke-width="2" stroke-dasharray="8 5"/>
+  <text x="378" y="344" fill="#a3a3a3" font-family="DejaVu Sans Mono, monospace" font-size="13" letter-spacing="2">02 // TUN.ZIP EDGE</text>
+  <text x="378" y="380" fill="#ffffff" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700">Blind Splicer</text>
+  <text x="378" y="410" fill="#d4d4d4" font-family="DejaVu Sans Mono, monospace" font-size="14">PEEK: SNI ONLY</text>
+  <text x="378" y="434" fill="#737373" font-family="DejaVu Sans Mono, monospace" font-size="14">NO CERT · NO DECRYPT</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="602" y1="385" x2="664" y2="385" stroke="#ffffff" stroke-width="2"/>
+  <polygon points="664,378 678,385 664,392" fill="#ffffff"/>
+  <text x="639" y="370" text-anchor="middle" fill="#a3a3a3" font-family="DejaVu Sans Mono, monospace" font-size="11">QUIC</text>
+
+  <!-- Box 3: Encrypted Tunnel -->
+  <rect x="678" y="310" width="180" height="150" fill="#080808" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="696" y="344" fill="#a3a3a3" font-family="DejaVu Sans Mono, monospace" font-size="13" letter-spacing="2">03 // WIRE</text>
+  <text x="696" y="380" fill="#ffffff" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700">iroh QUIC</text>
+  <text x="696" y="410" fill="#a3a3a3" font-family="DejaVu Sans Mono, monospace" font-size="13">PROXY v2</text>
+  <text x="696" y="434" fill="#a3a3a3" font-family="DejaVu Sans Mono, monospace" font-size="13">theuth/share/1</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="858" y1="385" x2="914" y2="385" stroke="#ffffff" stroke-width="2"/>
+  <polygon points="914,378 928,385 914,392" fill="#ffffff"/>
+
+  <!-- Box 4: Your Machine (Inverted High Contrast) -->
+  <rect x="928" y="310" width="200" height="150" fill="#ffffff"/>
+  <text x="946" y="344" fill="#404040" font-family="DejaVu Sans Mono, monospace" font-size="13" letter-spacing="2">04 // LOCAL</text>
+  <text x="946" y="380" fill="#000000" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700">Your Machine</text>
+  <text x="946" y="410" fill="#000000" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="700">TERMINATES TLS</text>
+  <text x="946" y="434" fill="#262626" font-family="DejaVu Sans Mono, monospace" font-size="13">P-256 KEY · 0600</text>
+
+  <!-- End-to-End TLS bracket below -->
+  <path d="M177 472 V494 H1028 V472" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+  <rect x="440" y="481" width="320" height="24" fill="#000000"/>
+  <text x="600" y="498" text-anchor="middle" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="14" letter-spacing="2">E2E TLS BOUNDARY</text>
+
+  <!-- Footer bar -->
+  <line x1="72" y1="536" x2="1128" y2="536" stroke="#262626" stroke-width="1.5"/>
+  <text x="72" y="568" fill="#ffffff" font-family="DejaVu Sans Mono, monospace" font-size="17">curl -fsSL https://tun.zip/install.sh | sh</text>
+  <text x="1128" y="568" text-anchor="end" fill="#a3a3a3" font-family="DejaVu Sans Mono, monospace" font-size="17">https://tun.zip</text>
+</svg>

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Abuse Contact &amp; Takedowns — tun.zip</title>
+    <meta
+      name="description"
+      content="Report phishing, malware, or abusive shares on *.tun.zip to the BaseDatum operations team."
+    />
+    <meta name="theme-color" content="#000000" />
+    <link rel="canonical" href="https://tun.zip/abuse" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap nav-bar">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">T</span>
+          <span>TUN.ZIP</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/#security">Security</a></li>
+            <li><a href="/terms">Terms</a></li>
+            <li><a href="/abuse" aria-current="page">Abuse</a></li>
+          </ul>
+        </nav>
+        <div class="nav-actions">
+          <a class="nav-llms" href="/llms.txt">llms.txt</a>
+          <a class="btn btn-primary btn-sm" href="/#install">Install tunzip</a>
+          <button
+            class="nav-toggle"
+            type="button"
+            data-nav-toggle
+            aria-expanded="false"
+            aria-controls="mobile-nav"
+          >
+            Menu
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <nav id="mobile-nav" class="mobile-drawer" data-mobile-drawer aria-label="Mobile navigation">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/#install">Install</a></li>
+        <li><a href="/#security">Security</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/abuse">Abuse</a></li>
+        <li><a href="/llms.txt">llms.txt</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <section class="doc-hero bg-grid">
+        <div class="wrap">
+          <p class="eyebrow">TRUST &amp; SAFETY // TAKEDOWNS</p>
+          <h1>Abuse Contact</h1>
+          <div class="doc-meta">DOMAIN: *.TUN.ZIP · OPERATOR: BASEDATUM</div>
+        </div>
+      </section>
+
+      <article class="wrap prose">
+        <div class="callout-box">
+          <h3>Primary Abuse Desk</h3>
+          <p style="margin: 0 0 14px;">
+            Send urgent phishing, malware, or illegal-content reports directly to:
+          </p>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+            <a class="inline-link" href="mailto:abuse@tun.zip"><code>abuse@tun.zip</code></a>
+            <button class="copy-btn" type="button" data-copy="abuse@tun.zip">Copy email</button>
+          </div>
+        </div>
+
+        <h2>What to Include in a Report</h2>
+        <p>
+          Because <code>tun.zip</code> is a blind SNI-passthrough edge, operators cannot inspect
+          encrypted page contents from the server. Including verifiable evidence lets us act
+          immediately:
+        </p>
+        <ol>
+          <li>
+            <strong>Exact hostname / URL:</strong> The full <code>&lt;name&gt;.tun.zip</code> or
+            <code>&lt;sub&gt;.&lt;name&gt;.tun.zip</code> domain observed.
+          </li>
+          <li>
+            <strong>UTC timestamp:</strong> When the abusive traffic or page was observed.
+          </li>
+          <li>
+            <strong>Category &amp; evidence:</strong> Phishing target, malware hash, screenshot,
+            HAR/curl transcript, or threat-feed reference ID.
+          </li>
+          <li>
+            <strong>Reporter contact:</strong> Return address if follow-up confirmation is needed.
+          </li>
+        </ol>
+
+        <h2>Enforcement Actions Available on a Blind Edge</h2>
+        <p>Upon verifying a credible report, BaseDatum operators can immediately execute:</p>
+        <ul>
+          <li>
+            <strong>Instant route termination:</strong> Kill all live tunnel streams for the
+            offending hostname or <code>mesh_id</code>.
+          </li>
+          <li>
+            <strong>Name ban &amp; DNS removal:</strong> Permanently block the
+            <code>&lt;name&gt;.tun.zip</code> label and delete its DNS CNAME records.
+          </li>
+          <li>
+            <strong>Certificate revocation:</strong> Revoke the issued Let's Encrypt certificate via
+            ACME.
+          </li>
+          <li>
+            <strong>Admission brake:</strong> Restrict open admission if systemic abuse occurs.
+          </li>
+        </ul>
+
+        <h2>Security Vulnerabilities</h2>
+        <p>
+          For vulnerabilities in <code>tunzip</code> itself or the <code>tun.zip</code> edge
+          infrastructure, email <code>security@basedatum.com</code> or open a private security
+          advisory on
+          <a
+            class="inline-link"
+            href="https://github.com/BaseDatum/tunzip/security"
+            target="_blank"
+            rel="noopener noreferrer"
+            >GitHub</a
+          >.
+        </p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="footer-bottom" style="padding-top: 0;">
+          <span>
+            tun.zip — by
+            <a href="https://basedatum.com" target="_blank" rel="noopener noreferrer">BaseDatum</a>
+            · sibling to
+            <a href="https://theuth.io" target="_blank" rel="noopener noreferrer">theuth</a>
+          </span>
+          <span>
+            <a href="/">Home</a> · <a href="/terms">Terms</a> · <a href="/llms.txt">llms.txt</a>
+          </span>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/subpage.ts"></script>
+  </body>
+</html>
