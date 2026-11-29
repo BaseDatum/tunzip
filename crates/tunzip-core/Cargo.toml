@@ -14,18 +14,45 @@ mock = []
 
 [dependencies]
 share-proto = { workspace = true }
+anyhow = { workspace = true }
+arc-swap = { workspace = true }
+argon2 = { workspace = true }
 async-trait = { workspace = true }
+bytes = { workspace = true }
+cookie = { workspace = true }
+data-encoding = { workspace = true }
 dirs = { workspace = true }
+futures = { workspace = true }
+http = { workspace = true }
+http-body-util = { workspace = true }
+hyper = { workspace = true }
+hyper-util = { workspace = true }
+iroh = { workspace = true }
+iroh-base = { workspace = true }
+libc = { workspace = true }
+listeners = { workspace = true }
+mime_guess = { workspace = true }
+parking_lot = { workspace = true }
+ppp = { workspace = true }
+rand = { workspace = true }
+rcgen = { workspace = true }
+rustls = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 serde_yaml = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
+tokio-rustls = { workspace = true }
+tokio-util = { workspace = true }
 tracing = { workspace = true }
+uuid = { workspace = true }
+zeroize = { workspace = true }
 
 [dev-dependencies]
+axum = { workspace = true }
 tempfile = { workspace = true }
+x509-parser = { workspace = true }
 
 [lints]
 workspace = true
