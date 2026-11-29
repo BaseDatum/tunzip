@@ -848,10 +848,8 @@ impl Client {
         };
 
         let _lost = Lost(conn.clone(), self.attachment.clone());
-        let next = self
-            .attached(&ticket, conn, is_standby, attempt, unreachable_since)
-            .await;
-        next
+        self.attached(&ticket, conn, is_standby, attempt, unreachable_since)
+            .await
     }
 
     async fn attached(
