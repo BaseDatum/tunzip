@@ -5,6 +5,18 @@
 
 pub mod config;
 pub mod contract;
+pub mod edge;
+pub mod engine;
+pub mod files;
+pub mod gate;
+pub mod ipc;
+pub mod keys;
+pub mod page;
+pub mod proxy;
+pub mod routes;
+pub mod sources;
+pub mod state;
+pub mod visitor;
 
 #[cfg(feature = "mock")]
 pub mod mock;
@@ -16,3 +28,7 @@ pub use contract::{
     ShareSpec, ShareState, ShareTarget, StatusSnapshot, Target, TermsInfo, TunzipError,
     TunzipService,
 };
+pub use engine::{CoreOptions, TunzipCore};
+pub use ipc::{DaemonServer, ProxyService, default_socket_path};
+pub use keys::{Identity, load_or_create_mcp_token};
+pub use sources::register_own_port;
