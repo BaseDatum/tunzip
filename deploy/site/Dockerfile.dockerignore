@@ -1,0 +1,9 @@
+.git
+target
+site/node_modules
+site/dist
+site/public/install.sh
+site/public/install.ps1
+site/public/og.png
+site/public/og.svg
+site/public/apple-touch-icon.png

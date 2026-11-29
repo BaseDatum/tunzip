@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Terms of Service — tun.zip</title>
+    <meta
+      name="description"
+      content="Terms of Service and Acceptable Use Policy for the free tun.zip blind-edge tunnel service operated by BaseDatum."
+    />
+    <meta name="theme-color" content="#000000" />
+    <link rel="canonical" href="https://tun.zip/terms" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap nav-bar">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">T</span>
+          <span>TUN.ZIP</span>
+        </a>
+        <nav aria-label="Primary">
+          <ul class="nav-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/#security">Security</a></li>
+            <li><a href="/terms" aria-current="page">Terms</a></li>
+            <li><a href="/abuse">Abuse</a></li>
+          </ul>
+        </nav>
+        <div class="nav-actions">
+          <a class="nav-llms" href="/llms.txt">llms.txt</a>
+          <a class="btn btn-primary btn-sm" href="/#install">Install tunzip</a>
+          <button
+            class="nav-toggle"
+            type="button"
+            data-nav-toggle
+            aria-expanded="false"
+            aria-controls="mobile-nav"
+          >
+            Menu
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <nav id="mobile-nav" class="mobile-drawer" data-mobile-drawer aria-label="Mobile navigation">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/#install">Install</a></li>
+        <li><a href="/#security">Security</a></li>
+        <li><a href="/terms">Terms</a></li>
+        <li><a href="/abuse">Abuse</a></li>
+        <li><a href="/llms.txt">llms.txt</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <section class="doc-hero bg-grid">
+        <div class="wrap">
+          <p class="eyebrow">LEGAL // ACCEPTABLE USE</p>
+          <h1>Terms of Service</h1>
+          <div class="doc-meta">SERVICE: TUN.ZIP BLIND EDGE · OPERATOR: BASEDATUM · REV 2026-11</div>
+        </div>
+      </section>
+
+      <article class="wrap prose">
+        <h2>1. Scope &amp; Acceptance</h2>
+        <p>
+          These Terms govern your use of the public <code>tun.zip</code> blind-edge relay, DNS, and
+          ACME certificate issuance service operated by
+          <a class="inline-link" href="https://basedatum.com" target="_blank" rel="noopener noreferrer"
+            >BaseDatum</a
+          >. Running <code>tunzip init --accept-terms</code>, <code>tunzip terms --accept</code>, or
+          accepting via MCP binds your local <code>mesh_id</code> to the current terms revision.
+        </p>
+
+        <h2>2. Acceptable Use</h2>
+        <p>You may not use <code>*.tun.zip</code> names, certificates, or tunnels to host or facilitate:</p>
+        <ul>
+          <li>Phishing, credential harvesting, brand impersonation, or deceptive login pages.</li>
+          <li>Malware distribution, command-and-control (C2) infrastructure, or exploit hosting.</li>
+          <li>Denial-of-service attacks, scanning, spam relays, or unauthorized network proxying.</li>
+          <li>
+            Child sexual abuse material (CSAM), illegal content, or content infringing third-party
+            rights.
+          </li>
+          <li>
+            Automated abuse of Let's Encrypt certificate issuance quotas, DNS churn, or circumvention
+            of edge rate limits.
+          </li>
+        </ul>
+
+        <h2>3. Blind-Edge Visibility &amp; Operational Telemetry</h2>
+        <p>
+          The <code>tun.zip</code> edge splices raw TLS bytes by SNI and does not decrypt HTTP
+          traffic or possess your TLS private keys. To operate the service, enforce rate limits, and
+          respond to abuse reports, the edge processes and logs operational metadata including SNI
+          hostnames, visitor IP addresses, connection timing, encrypted byte counts, public
+          <code>mesh_id</code> / <code>engine_id</code> keys, and public certificate issuance logs.
+        </p>
+
+        <h2>4. Reserved Names, Cooldowns &amp; Revocation</h2>
+        <ul>
+          <li>
+            Reserved names are granted on a first-come, non-transferable-property basis for active
+            technical use; BaseDatum reserves the right to reclaim squatted, trademark-infringing, or
+            abusive names.
+          </li>
+          <li>
+            Released names enter a mandatory cooldown of
+            <code>max(30 days, certificate not_after)</code> during which DNS records are deleted and
+            the certificate is revoked.
+          </li>
+          <li>
+            On credible abuse reports or emergency security incidents, BaseDatum may immediately
+            terminate active routes, ban a name or <code>mesh_id</code>, delete DNS records, and
+            request certificate revocation without prior notice.
+          </li>
+        </ul>
+
+        <h2>5. Free Service &amp; No Warranty</h2>
+        <p>
+          The public <code>tun.zip</code> edge is provided free of charge, <strong>"AS IS"</strong>
+          and <strong>"AS AVAILABLE"</strong>, without uptime SLA or warranty of any kind. Bandwidth
+          shaping, certificate issuance queues, or open-admission interstitial warnings may be
+          applied to preserve shared capacity. You are solely responsible for securing local
+          services, directories, and credentials you choose to expose through <code>tunzip</code>.
+        </p>
+
+        <h2>6. Contact &amp; Abuse Reporting</h2>
+        <p>
+          To report abuse or request an urgent takedown of a <code>*.tun.zip</code> hostname, use the
+          <a class="inline-link" href="/abuse">Abuse Contact page</a> or email
+          <code>abuse@tun.zip</code>.
+        </p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="footer-bottom" style="padding-top: 0;">
+          <span>
+            tun.zip — by
+            <a href="https://basedatum.com" target="_blank" rel="noopener noreferrer">BaseDatum</a>
+            · sibling to
+            <a href="https://theuth.io" target="_blank" rel="noopener noreferrer">theuth</a>
+          </span>
+          <span>
+            <a href="/">Home</a> · <a href="/abuse">Abuse</a> · <a href="/llms.txt">llms.txt</a>
+          </span>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/subpage.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,239 @@
+# tunzip — Full Technical & Agent Reference (https://tun.zip)
+
+> Free, standalone, agent-first blind-edge HTTPS tunnel client and MCP server by BaseDatum (https://basedatum.com). Sibling to theuth (https://theuth.io). Dual-licensed Apache-2.0 / MIT.
+
+## 1. What tunzip Is
+
+`tunzip` publishes local HTTP services or static directories on `https://<name>.tun.zip` (and `https://<sub>.<name>.tun.zip`) with end-to-end TLS terminated on your own machine.
+
+Core properties:
+- Completely free to use on the default `tun.zip` blind edge.
+- Agent-focused: first-class CLI (`--json` on every command) and Model Context Protocol (MCP) server (`rmcp`, stdio + loopback Streamable HTTP).
+- Private keys never leave your machine: P-256 TLS keys and Ed25519 mesh/engine keys stay on disk (`0600`) under your local `data_dir`.
+- Blind edge: the public edge never holds your certificate private key, never presents a certificate on TCP 443, and never decrypts HTTP traffic.
+- Reserve a permanent `<name>.tun.zip` subdomain (`[a-z0-9-]{3,32}`), or use an automatically allocated 6-character random name.
+
+---
+
+## 2. Installation
+
+| Method | Command |
+|---|---|
+| macOS / Linux shell | `curl -fsSL https://tun.zip/install.sh \| sh` |
+| Homebrew (macOS / Linux) | `brew install basedatum/tap/tunzip` |
+| Cargo (Rust) | `cargo install tunzip` |
+| Windows PowerShell | `irm https://tun.zip/install.ps1 \| iex` |
+
+Direct release archives (verified with `SHA256SUMS`, `.minisig`, and GitHub build-provenance attestations):
+- `aarch64-apple-darwin` (macOS Apple Silicon, signed & notarized `.tar.gz`)
+- `x86_64-apple-darwin` (macOS Intel, signed & notarized `.tar.gz`)
+- `x86_64-unknown-linux-musl` (Linux x86_64 static musl `.tar.gz`)
+- `aarch64-unknown-linux-musl` (Linux ARM64 static musl `.tar.gz`)
+- `x86_64-pc-windows-msvc` (Windows x64 `.zip`)
+
+Latest release API: `https://api.github.com/repos/BaseDatum/tunzip/releases/latest`
+Releases page: `https://github.com/BaseDatum/tunzip/releases/latest`
+
+---
+
+## 3. Quick Start
+
+```sh
+# 1. Generate local Ed25519 keys (mesh.key + engine.key, mode 0600) and starter config.yaml
+tunzip init --accept-terms
+
+# 2. Optional: claim a human-readable subdomain and obtain a Let's Encrypt cert via local CSR
+tunzip reserve myagent
+
+# 3. Expose a local port or directory over end-to-end TLS
+tunzip share 3000
+# -> https://myagent.tun.zip (terminating TLS locally, forwarding to 127.0.0.1:3000)
+
+# Share a static directory with password protection and 1h expiry
+tunzip share ./dist --sub preview --expires 1h --password
+```
+
+---
+
+## 4. CLI Reference
+
+Global flags accepted on every subcommand:
+- `--json`: emit machine-readable JSON to stdout
+- `--config <path>`: override config file path (also honors `TUNZIP_CONFIG`)
+
+Subcommands:
+- `tunzip init [--edge <ticket>] [--accept-terms]`
+  Generates `mesh.key` and `engine.key` (two distinct 32-byte Ed25519 keys, mode `0600`), writes starter `config.yaml`, and prints your `mesh_id`.
+- `tunzip terms [--accept]`
+  Fetches `terms_url` and `terms_rev` from the edge and records acceptance in `config.yaml`.
+- `tunzip reserve <name>`
+  Checks availability, claims `<name>.tun.zip` (`[a-z0-9-]{3,32}`, no leading/trailing `-`, no `xn--`), generates a local P-256 keypair and PKCS#10 CSR, submits the CSR, and streams ACME DNS-01 queue/issuance progress until the cert chain is installed locally.
+- `tunzip names [ls | check <name> | release <name> | primary <name> | rotate <name> [--compromised] | transfer <name> <to_mesh>]`
+  Manage held names (bare `tunzip names` equals `ls`). `release` revokes the cert, deletes DNS, and places the name into cooldown (`max(30d, cert not_after)`). `rotate` generates a fresh local P-256 keypair and CSR. `transfer` creates a 7-day offer for `<to_mesh>`.
+- `tunzip share <port|dir> [--name <name>] [--sub <label>] [--path </prefix>] [--expires 8h] [--password] [--no-interstitial] [--detach]`
+  Publishes a local TCP/HTTP port or static directory. Valid `--expires`: `1h`, `8h` (default), `24h`, `7d`. Cleans up the route on `SIGINT`/`SIGTERM`, or attaches to `tunzip daemon` when `--detach` is set.
+- `tunzip ls`
+  Lists active shares (ID, URL, target, state, expiry, ingress/egress bytes).
+- `tunzip stop <id|host|all>`
+  Unpublishes a single share by ID or hostname, or triggers mesh-wide emergency stop (`all` -> `POST /v1/mesh/stop`).
+- `tunzip status`
+  Prints edge state (`disconnected | connecting | attached | standby | draining | error`), domain, `mesh_id`, `engine_id`, held names, and active shares.
+- `tunzip daemon`
+  Runs a long-lived background process holding the single iroh QUIC tunnel and local IPC socket so multiple CLI invocations and MCP sessions share one tunnel and route table.
+- `tunzip mcp [--stdio | --http <127.0.0.1:7799>] [--token <tok>]`
+  Starts the MCP server. Default is `--stdio`. Uses the running daemon via IPC when available, or embeds `tunzip-core` in-process.
+
+---
+
+## 5. YAML Configuration
+
+Default path:
+- Unix: `$XDG_CONFIG_HOME/tunzip/config.yaml` (fallback `~/.config/tunzip/config.yaml`)
+- Windows: `%APPDATA%\tunzip\config.yaml`
+- Override: `TUNZIP_CONFIG` environment variable or `--config <path>`
+
+Zero secrets are stored in YAML. Keys and tokens live under `data_dir` (`0700` dir, `0600` files).
+
+```yaml
+edge: default                  # "default" (pinned tun.zip live + standby) or "theuthedge..." ticket
+default_name: null             # preferred held name, e.g. "myagent"
+default_expiry: 8h             # 1h | 8h | 24h | 7d
+interstitial: true             # forced true on open-admission edges
+max_live: 8                    # local concurrent share cap
+data_dir: ~/.local/share/tunzip
+accepted_terms: {}             # { "<edge_id>": "<terms_rev>" }
+mcp_http_addr: 127.0.0.1:7799  # loopback-only Streamable HTTP address
+mcp_elicit_consent: true       # elicit confirmation on terms/reserve/release/transfer
+log_level: info                # tracing filter level
+```
+
+On-disk key/cert layout under `data_dir`:
+- `keys/mesh.key` (0600, 32B Ed25519 owner identity)
+- `keys/engine.key` (0600, 32B Ed25519 iroh endpoint identity; strictly != `mesh.key`)
+- `keys/cookie.key` (0600, 64B signing key for interstitial/password cookies)
+- `keys/mcp.token` (0600, Bearer token for `tunzip mcp --http`)
+- `certs/<domain>/<name>/key.pem` (0600, P-256 ECDSA private key — never leaves machine)
+- `certs/<domain>/<name>/csr.der` (0644) and `chain.pem` (0644)
+- `state.json` (0600, edge pin updates and active share metadata)
+
+---
+
+## 6. MCP Server & Client Setup
+
+`tunzip mcp` implements the Model Context Protocol (`rmcp`) with typed JSON Schema inputs/outputs, `structured_content`, `ToolAnnotations`, progress notifications (`notifications/progress`), request cancellation, resource subscriptions, and consent elicitation.
+
+### Claude Code
+CLI one-liner:
+```sh
+claude mcp add tunzip -- tunzip mcp --stdio
+```
+Or `.mcp.json`:
+```json
+{
+  "mcpServers": {
+    "tunzip": {
+      "command": "tunzip",
+      "args": ["mcp", "--stdio"]
+    }
+  }
+}
+```
+
+### Codex (`~/.codex/config.toml`)
+```toml
+[mcp_servers.tunzip]
+command = "tunzip"
+args = ["mcp", "--stdio"]
+```
+
+### Cursor (`.cursor/mcp.json`)
+```json
+{
+  "mcpServers": {
+    "tunzip": {
+      "command": "tunzip",
+      "args": ["mcp", "--stdio"]
+    }
+  }
+}
+```
+
+### theuth
+`theuth` shares the exact `theuth/share/1` wire protocol natively, or you can attach standalone `tunzip` as a stdio MCP server:
+```json
+{
+  "mcpServers": {
+    "tunzip": {
+      "command": "tunzip",
+      "args": ["mcp", "--stdio"]
+    }
+  }
+}
+```
+
+### MCP Tools (11)
+1. `tunzip_status` — Read-only. Returns edge state, domain, `edge_id`, `mesh_id`, `engine_id`, `terms_ok`, `throttled`, held names, and active shares.
+2. `tunzip_terms_accept` — Elicits explicit confirmation showing `terms_url` and `terms_rev`, then records acceptance.
+3. `tunzip_share_start` — Exposes a local port or directory (`target`, optional `name`, `sub`, `path_prefix`, `expires`, `password`, `interstitial`). Streams progress notifications; returns live URL (and one-time generated password if `password: true`).
+4. `tunzip_share_stop` — Destructive. Stops a share by `id`, `host`, or mesh-wide `all`.
+5. `tunzip_share_list` — Read-only. Lists active shares with byte counts (passwords always redacted).
+6. `tunzip_name_check` — Read-only. Checks whether `<name>.tun.zip` is available (and reports cooldown `reclaim_after_ms` if unavailable).
+7. `tunzip_name_reserve` — Elicits confirmation, claims `<name>.tun.zip`, submits local CSR, and streams ACME queue/ETA progress until the cert is valid.
+8. `tunzip_name_list` — Read-only. Lists held names, cert states (`allocated | queued | slotted | valid | released | banned`), and expiry timestamps.
+9. `tunzip_name_release` — Destructive, elicited. Releases a name, revokes its cert, deletes DNS, and starts cooldown (`max(30d, cert not_after)`).
+10. `tunzip_name_rotate_cert` — Generates a fresh local P-256 keypair and rotates the certificate (`compromised: true` revokes the previous cert).
+11. `tunzip_name_transfer` — Destructive, elicited. Creates a 7-day transfer offer to another `mesh_id`.
+
+### MCP Resources & Prompts
+- Resources (subscribable via `notifications/resources/updated`):
+  - `tunzip://status`
+  - `tunzip://shares`
+  - `tunzip://shares/{id}`
+  - `tunzip://names`
+- Prompts:
+  - `share-local-app` — Guided local port or directory exposure.
+  - `claim-reserved-name` — Guided availability check, terms acceptance, name claim, and cert wait.
+
+---
+
+## 7. Blind-Edge Architecture & Security Model
+
+Data path:
+`Visitor (HTTPS :443)` -> `tun.zip Blind Edge (SNI peek only)` -> `Encrypted iroh QUIC Tunnel (theuth/share/1 + PROXY v2)` -> `Your Machine (tokio-rustls local TLS termination + HTTP/1.1 & HTTP/2 proxy)`
+
+Step-by-step:
+1. Client generates two distinct Ed25519 keys (`mesh.key != engine.key`) and self-signs a 24h delegation (`theuth/share/delegation/1`) renewed every 12h.
+2. For each held name, client generates a P-256 ECDSA key locally (`key.pem`, mode `0600`) and sends only a PKCS#10 CSR with exact SANs `[<name>.tun.zip, *.<name>.tun.zip]`.
+3. Edge validates CSR signature/SANs, writes DNS CNAME records, completes Let's Encrypt ACME `dns-01`, and returns the public certificate chain. Client verifies the leaf public key matches its local private key before installing it.
+4. When a visitor connects to TCP 443, HAProxy forwards raw TCP with PROXY v2 (`ssl-passthrough: true`) to `share-edge`.
+5. `share-edge` peeks the raw TLS `ClientHello` (<= 16 KiB, <= 5s) solely to read the SNI hostname. It never presents a certificate and never decrypts TLS.
+6. `share-edge` opens a QUIC bi-stream on the owner's `iroh` tunnel, prepends a PROXY v2 header (`PP2_TYPE_AUTHORITY = 0x02` SNI, TLV `0xE0` 8-byte connection ID) + the exact peeked `ClientHello`, and splices encrypted bytes bidirectionally.
+7. `tunzip` parses PROXY v2, terminates TLS 1.3/1.2 locally with `tokio-rustls` (`aws-lc-rs`, ALPN `h2`/`http/1.1`), enforces host-to-route matching (`421 Misdirected Request` on cross-name requests), applies optional interstitial or Argon2id password gate (`__Host-` signed cookies), sanitizes forwarding headers, and proxies HTTP/WebSocket traffic or serves static files via race-free `DirPin` (`openat2`/`O_NOFOLLOW`).
+
+### Exact Visibility Matrix
+What the `tun.zip` edge SEES:
+- TLS `ClientHello` SNI hostname (`<name>.tun.zip` / `<sub>.<name>.tun.zip`)
+- Visitor source IP address and TCP connection timing/duration
+- Encrypted byte counts (ingress/egress metering and abuse shaping)
+- Public Ed25519 `mesh_id` and `engine_id`, signed delegation timestamps, and public CSR/X.509 certificate metadata
+
+What the `tun.zip` edge NEVER SEES:
+- TLS private keys (`certs/<domain>/<name>/key.pem`)
+- Ed25519 private keys (`mesh.key`, `engine.key`)
+- HTTP plaintext: URL paths, query strings, headers, cookies, Authorization headers, request/response bodies, WebSocket messages
+- Share passwords (hashed and verified locally with Argon2id)
+- Local ports, processes, or filesystem contents outside explicitly shared targets
+
+### Local Agent Safety Guards
+- `PortGuard` / `OwnPorts`: blocks sharing `tunzip`'s own loopback MCP HTTP port or PID.
+- `DirPin`: race-free directory containment (`openat2`/`O_NOFOLLOW`) blocking `$HOME`, dotfiles, and symlink escapes.
+- Streamable HTTP MCP transport binds loopback-only (`127.0.0.1`), validates `Host`/`Origin` against DNS rebinding, and requires `Authorization: Bearer` (`keys/mcp.token`).
+- Default share expiry is `8h`; MCP elicitation prompts for human confirmation on terms acceptance, name reservations, releases, and transfers.
+
+---
+
+## 8. Legal & Abuse
+
+- Terms of Service: https://tun.zip/terms
+- Abuse & Takedowns: https://tun.zip/abuse (contact: `abuse@tun.zip`)
+- Built by BaseDatum (https://basedatum.com) — also makers of theuth (https://theuth.io).

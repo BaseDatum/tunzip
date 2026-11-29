@@ -1,0 +1,26 @@
+# tun.zip static apex site on the rwx-dev cluster.
+#   kubectl kustomize deploy/site/k8s/rwx-dev     # render manifests
+#   kubectl apply -k deploy/site/k8s/rwx-dev      # apply (operator only; see deploy/site/README.md)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: tunzip-site
+
+resources:
+  - namespace.yaml
+  - ../base
+  - ingress.yaml
+
+images:
+  - name: ghcr.io/basedatum/tunzip-site
+    newTag: main
+
+patches:
+  - target:
+      kind: Deployment
+      name: tunzip-site
+    patch: |-
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: ghcr-secret

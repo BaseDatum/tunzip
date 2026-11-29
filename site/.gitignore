@@ -1,0 +1,7 @@
+node_modules/
+dist/
+public/install.sh
+public/install.ps1
+public/og.png
+public/og.svg
+public/apple-touch-icon.png

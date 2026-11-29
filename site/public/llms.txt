@@ -1,0 +1,39 @@
+# tunzip (https://tun.zip)
+
+> Free, standalone, agent-first blind-edge HTTPS tunnel client and MCP server by BaseDatum. Private keys never leave your machine and TLS terminates locally over an iroh QUIC tunnel.
+
+## Overview
+
+`tunzip` exposes local TCP/HTTP ports or static directories at `https://<name>.tun.zip` without handing TLS private keys or plaintext HTTP traffic to a cloud proxy.
+
+- **Free**: No account signup, credit card, or paywall.
+- **Agent-first**: Ships a native MCP server (`tunzip mcp --stdio` and loopback Streamable HTTP) with 11 typed tools, structured outputs, progress notifications, cancellation, and consent elicitation.
+- **Blind edge**: The `tun.zip` edge peeks only the TLS `ClientHello` SNI hostname and splices raw encrypted TLS bytes over `iroh` QUIC (`theuth/share/1`) to your machine, where `tokio-rustls` terminates TLS using your local P-256 key (`0600`).
+- **Simple config**: Single YAML file (`~/.config/tunzip/config.yaml`, zero secrets in YAML).
+
+## Install
+
+- macOS / Linux shell: `curl -fsSL https://tun.zip/install.sh | sh`
+- Homebrew: `brew install basedatum/tap/tunzip`
+- Cargo: `cargo install tunzip`
+- Windows PowerShell: `irm https://tun.zip/install.ps1 | iex`
+- Releases: https://github.com/BaseDatum/tunzip/releases/latest
+
+## Quick Start
+
+1. `tunzip init --accept-terms`
+2. `tunzip reserve <name>`
+3. `tunzip share 3000`
+
+## MCP Entrypoint
+
+Run `tunzip mcp --stdio` (zero config for Claude Code, Codex, Cursor, and theuth) or `tunzip mcp --http 127.0.0.1:7799`.
+
+## Documentation & Pages
+
+- [Full Agent Reference](/llms-full.txt): Complete CLI reference, YAML config schema, all 11 MCP tools, client setup snippets, wire protocol, and security model.
+- [Homepage](https://tun.zip/): Overview, blind-edge diagram, OS-detected installer, MCP configs, CLI reference, security model, FAQ.
+- [Terms of Service](https://tun.zip/terms): Acceptable use, free-tier rules, name release cooldown, and takedown policy.
+- [Abuse Contact](https://tun.zip/abuse): How to report phishing, malware, or illegal shares on `*.tun.zip`.
+- [Source Repository](https://github.com/BaseDatum/tunzip): Dual-licensed Apache-2.0 / MIT.
+- [BaseDatum](https://basedatum.com): Maker of tunzip and [theuth](https://theuth.io).
