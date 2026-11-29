@@ -1,0 +1,76 @@
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	root * /srv/site
+	encode zstd gzip
+
+	# Security headers for all responses
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
+		-Server
+	}
+
+	# Liveness / readiness probe endpoint
+	handle /healthz {
+		header Content-Type "text/plain; charset=utf-8"
+		header Cache-Control "no-store"
+		respond "ok\n" 200
+	}
+
+	# Installer scripts and agent plain-text endpoints
+	@plaintext {
+		path /install.sh /install.ps1 /llms.txt /llms-full.txt /robots.txt
+	}
+	header @plaintext {
+		Content-Type "text/plain; charset=utf-8"
+		Cache-Control "public, max-age=300"
+	}
+
+	# Immutable hashed static assets (JS, CSS, woff2 fonts)
+	@immutable {
+		path /assets/*
+	}
+	header @immutable {
+		Cache-Control "public, max-age=31536000, immutable"
+	}
+
+	# Social cards & icons
+	@media {
+		path /og.png /og.svg /favicon.svg /apple-touch-icon.png
+	}
+	header @media {
+		Cache-Control "public, max-age=86400"
+	}
+
+	# Clean extensionless subpage routes (200 without redirect)
+	handle /terms {
+		header Cache-Control "public, max-age=300, must-revalidate"
+		rewrite * /terms/index.html
+		file_server
+	}
+	handle /abuse {
+		header Cache-Control "public, max-age=300, must-revalidate"
+		rewrite * /abuse/index.html
+		file_server
+	}
+
+	# HTML pages and default static serving
+	@html {
+		path / /index.html /terms/ /terms/index.html /abuse/ /abuse/index.html
+	}
+	header @html {
+		Cache-Control "public, max-age=300, must-revalidate"
+	}
+
+	handle {
+		file_server
+	}
+}

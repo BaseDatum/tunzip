@@ -1,0 +1,30 @@
+# TLS-terminated apex site Ingress for https://tun.zip.
+# Matches the HAProxy + cert-manager pattern used for theuth.io on rwx-dev.
+# IMPORTANT: Explicitly NOT ssl-passthrough — *.tun.zip passthrough Ingresses are managed
+# separately by share-edge in namespace `theuth-share`, and share-edge rejects apex tun.zip.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tunzip-site
+  annotations:
+    haproxy.org/server-crt: tun-zip-site-tls
+    haproxy.org/request-set-header: |
+      X-Forwarded-Proto https
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: haproxy
+  tls:
+    - hosts:
+        - tun.zip
+      secretName: tun-zip-site-tls
+  rules:
+    - host: tun.zip
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: tunzip-site
+                port:
+                  number: 8080
