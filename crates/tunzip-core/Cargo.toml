@@ -1,0 +1,31 @@
+[package]
+name = "tunzip-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Core service contract, YAML configuration, and blind-edge tunnel engine for tunzip"
+
+[features]
+default = []
+# In-memory deterministic MockService for unit and MCP integration tests.
+mock = []
+
+[dependencies]
+share-proto = { workspace = true }
+async-trait = { workspace = true }
+dirs = { workspace = true }
+schemars = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

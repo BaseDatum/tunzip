@@ -1,0 +1,45 @@
+[package]
+name = "tunzip-mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Model Context Protocol (MCP) server for tunzip over stdio and loopback Streamable HTTP"
+
+[dependencies]
+tunzip-core = { workspace = true }
+share-proto = { workspace = true }
+rmcp = { workspace = true, features = [
+    "server",
+    "macros",
+    "schemars",
+    "transport-io",
+    "transport-streamable-http-server",
+    "elicitation",
+] }
+axum = { workspace = true }
+tower = { workspace = true }
+http = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+async-trait = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+schemars = { workspace = true }
+tracing = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tunzip-core = { workspace = true, features = ["mock"] }
+rmcp = { workspace = true, features = [
+    "client",
+    "transport-io",
+    "transport-streamable-http-client-reqwest",
+    "reqwest",
+] }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true
