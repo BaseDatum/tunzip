@@ -1,0 +1,530 @@
+# Multi-platform release workflow for BaseDatum/tunzip.
+#
+# Builds 5 targets in parallel on every tag push `v*` (or manual workflow_dispatch):
+#   1. macOS Apple Silicon (aarch64-apple-darwin)        on macos-15
+#   2. macOS Intel         (x86_64-apple-darwin)         on macos-15
+#   3. Linux x86_64 static (x86_64-unknown-linux-musl)   on ubuntu-24.04 (cargo-zigbuild)
+#   4. Linux ARM64 static  (aarch64-unknown-linux-musl)  on ubuntu-24.04 (cargo-zigbuild)
+#   5. Windows x86_64      (x86_64-pc-windows-msvc)      on windows-latest
+#
+# Optional repository secrets (each feature skips gracefully with a warning if unset):
+#   APPLE_SIGNING_CERT_P12       Base64-encoded Developer ID Application .p12 certificate
+#   APPLE_SIGNING_CERT_PASSWORD  Password for the .p12 certificate
+#   APPLE_SIGNING_IDENTITY       Full codesign identity ("Developer ID Application: ...")
+#   APPLE_NOTARY_KEY_P8          Base64-encoded App Store Connect API key (.p8) for notarytool
+#   APPLE_NOTARY_KEY_ID          App Store Connect API Key ID
+#   APPLE_NOTARY_ISSUER_ID       App Store Connect API Issuer UUID
+#   MINISIGN_SECRET_KEY          Minisign secret key (raw file contents or base64-encoded)
+#   MINISIGN_SECRET_KEY_PASSWORD Password for MINISIGN_SECRET_KEY (empty if unencrypted/empty)
+#   HOMEBREW_TAP_TOKEN           Fine-grained PAT (contents:write on BaseDatum/homebrew-tap)
+#
+# Optional repository variables:
+#   MINISIGN_PUBLIC_KEY          Minisign public key string (RW...) to verify signatures after signing
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build & publish (e.g. v0.1.0 or 0.1.0; defaults to v<Cargo.toml version>)'
+        type: string
+        required: false
+        default: ''
+      prerelease:
+        description: 'Publish as a GitHub prerelease (skips Homebrew tap bump)'
+        type: boolean
+        default: false
+      skip_tap:
+        description: 'Skip Homebrew tap bump'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_RELEASE_DEBUG: '0'
+
+jobs:
+  prepare:
+    name: Prepare release metadata
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      ref: ${{ steps.meta.outputs.ref }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve tag, ref, and verify Cargo.toml version
+        id: meta
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          HEAD_VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
+          CHECKOUT_REF="${GITHUB_SHA}"
+
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          elif [[ -n "${INPUT_TAG}" ]]; then
+            TAG="${INPUT_TAG}"
+            [[ "$TAG" == v* ]] || TAG="v${TAG}"
+            if [[ "$TAG" != "v${HEAD_VERSION}" ]]; then
+              if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+                git checkout --force "refs/tags/${TAG}"
+                CHECKOUT_REF="refs/tags/${TAG}"
+              else
+                echo "::error::Requested tag ($TAG) does not match dispatched ref version (v${HEAD_VERSION}) and does not exist as a git tag"
+                exit 1
+              fi
+            fi
+          else
+            TAG="v${HEAD_VERSION}"
+          fi
+
+          VERSION="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
+          if [[ "$TAG" != "v${VERSION}" && "$TAG" != "v${VERSION}-"* ]]; then
+            echo "::error::Tag ($TAG) does not match Cargo.toml workspace version (v${VERSION})"
+            exit 1
+          fi
+
+          PRERELEASE="false"
+          if [[ "${INPUT_PRERELEASE}" == "true" || "$TAG" == *-* ]]; then
+            PRERELEASE="true"
+          fi
+
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "ref=$CHECKOUT_REF"
+            echo "prerelease=$PRERELEASE"
+          } >> "$GITHUB_OUTPUT"
+          echo "Release metadata: version=$VERSION tag=$TAG ref=$CHECKOUT_REF prerelease=$PRERELEASE"
+
+  build-macos:
+    name: Build macOS (${{ matrix.target }})
+    needs: prepare
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - aarch64-apple-darwin
+          - x86_64-apple-darwin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+
+      - name: Build tunzip
+        run: cargo build --locked --release -p tunzip --target "${{ matrix.target }}"
+
+      - name: Smoke test binary
+        run: |
+          set -euo pipefail
+          BIN="target/${{ matrix.target }}/release/tunzip"
+          file "$BIN"
+          if [[ "${{ matrix.target }}" == "aarch64-apple-darwin" ]]; then
+            "$BIN" --version
+          fi
+
+      - name: Codesign and notarize bare binary (when APPLE_* secrets are present)
+        env:
+          TARGET: ${{ matrix.target }}
+          APPLE_SIGNING_CERT_P12: ${{ secrets.APPLE_SIGNING_CERT_P12 }}
+          APPLE_SIGNING_CERT_PASSWORD: ${{ secrets.APPLE_SIGNING_CERT_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_NOTARY_KEY_P8: ${{ secrets.APPLE_NOTARY_KEY_P8 }}
+          APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          BIN="target/${TARGET}/release/tunzip"
+
+          if [[ -z "$APPLE_SIGNING_CERT_P12" || -z "$APPLE_SIGNING_IDENTITY" ]]; then
+            echo "::warning::APPLE_SIGNING_CERT_P12 / APPLE_SIGNING_IDENTITY not set; skipping macOS codesign and notarization"
+            exit 0
+          fi
+
+          KEYCHAIN_PATH="$RUNNER_TEMP/tunzip-signing.keychain-db"
+          KEYCHAIN_PASS="$(openssl rand -hex 24)"
+          CERT_PATH="$RUNNER_TEMP/cert.p12"
+          printf '%s' "$APPLE_SIGNING_CERT_P12" | base64 --decode > "$CERT_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$APPLE_SIGNING_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          # shellcheck disable=SC2046
+          security list-keychain -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | sed -e 's/"//g')
+          security default-keychain -d user -s "$KEYCHAIN_PATH"
+          rm -f "$CERT_PATH"
+
+          codesign --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$BIN"
+          codesign --verify --strict --verbose=2 "$BIN"
+
+          if [[ -z "$APPLE_NOTARY_KEY_P8" || -z "$APPLE_NOTARY_KEY_ID" || -z "$APPLE_NOTARY_ISSUER_ID" ]]; then
+            echo "::warning::APPLE_NOTARY_* secrets not set; skipping macOS notarization (binary is codesigned only)"
+            exit 0
+          fi
+
+          NOTARY_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+          NOTARY_ZIP="$RUNNER_TEMP/tunzip-notary.zip"
+          printf '%s' "$APPLE_NOTARY_KEY_P8" | base64 --decode > "$NOTARY_KEY_PATH"
+          chmod 600 "$NOTARY_KEY_PATH"
+          ditto -c -k "$BIN" "$NOTARY_ZIP"
+
+          xcrun notarytool submit "$NOTARY_ZIP" \
+            --key "$NOTARY_KEY_PATH" \
+            --key-id "$APPLE_NOTARY_KEY_ID" \
+            --issuer "$APPLE_NOTARY_ISSUER_ID" \
+            --wait
+
+      - name: Clean up signing keychain and notary key
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/tunzip-signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/tunzip-notary.zip"
+
+      - name: Package release archive
+        env:
+          TUNZIP_VERSION: ${{ needs.prepare.outputs.version }}
+        run: ./scripts/package.sh "${{ matrix.target }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: target/release/dist/tunzip-${{ needs.prepare.outputs.version }}-${{ matrix.target }}.tar.gz
+          if-no-files-found: error
+          retention-days: 5
+
+  build-linux:
+    name: Build Linux (${{ matrix.target }})
+    needs: prepare
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - x86_64-unknown-linux-musl
+          - aarch64-unknown-linux-musl
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install zig and cargo-zigbuild
+        run: |
+          set -euo pipefail
+          if ! python3 -m pip --version >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends python3-pip
+          fi
+          python3 -m pip install --user --break-system-packages --no-cache-dir \
+            ziglang==0.13.0 cargo-zigbuild==0.24.1
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/bin:$PATH"
+          python3 -m ziglang version
+          cargo zigbuild --version
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.target }}
+
+      - name: Build static musl tunzip
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo zigbuild --locked --release -p tunzip --target "${{ matrix.target }}"
+
+      - name: Verify static linkage and smoke test
+        run: |
+          set -euo pipefail
+          BIN="target/${{ matrix.target }}/release/tunzip"
+          FILE_OUT="$(file "$BIN")"
+          echo "$FILE_OUT"
+          if [[ "$FILE_OUT" != *"statically linked"* && "$FILE_OUT" != *"static-pie linked"* ]]; then
+            echo "::error::Expected static Linux musl binary, got: $FILE_OUT"
+            exit 1
+          fi
+          if [[ "${{ matrix.target }}" == "x86_64-unknown-linux-musl" ]]; then
+            "$BIN" --version
+          fi
+
+      - name: Package release archive
+        env:
+          TUNZIP_VERSION: ${{ needs.prepare.outputs.version }}
+        run: ./scripts/package.sh "${{ matrix.target }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: target/release/dist/tunzip-${{ needs.prepare.outputs.version }}-${{ matrix.target }}.tar.gz
+          if-no-files-found: error
+          retention-days: 5
+
+  build-windows:
+    name: Build Windows (x86_64-pc-windows-msvc)
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - name: Ensure NASM is installed (for aws-lc-sys)
+        shell: pwsh
+        run: |
+          if (-not (Get-Command nasm -ErrorAction SilentlyContinue)) {
+            choco install -y --no-progress nasm
+            if (Test-Path 'C:\Program Files\NASM') {
+              'C:\Program Files\NASM' | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            }
+          }
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-x86_64-pc-windows-msvc
+
+      - name: Build tunzip
+        run: cargo build --locked --release -p tunzip --target x86_64-pc-windows-msvc
+
+      - name: Smoke test binary
+        shell: pwsh
+        run: .\target\x86_64-pc-windows-msvc\release\tunzip.exe --version
+
+      - name: Package release archive
+        shell: bash
+        env:
+          TUNZIP_VERSION: ${{ needs.prepare.outputs.version }}
+        run: ./scripts/package.sh x86_64-pc-windows-msvc
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-x86_64-pc-windows-msvc
+          path: target/release/dist/tunzip-${{ needs.prepare.outputs.version }}-x86_64-pc-windows-msvc.zip
+          if-no-files-found: error
+          retention-days: 5
+
+  publish:
+    name: Checksums, Signatures, Attestation, GitHub Release & Homebrew Tap
+    needs:
+      - prepare
+      - build-macos
+      - build-linux
+      - build-windows
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+
+      - name: Download all platform release archives
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: target/release/dist
+
+      - name: Verify expected archives and generate SHA256SUMS
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          DIST="target/release/dist"
+          EXPECTED=(
+            "tunzip-${VERSION}-aarch64-apple-darwin.tar.gz"
+            "tunzip-${VERSION}-x86_64-apple-darwin.tar.gz"
+            "tunzip-${VERSION}-x86_64-unknown-linux-musl.tar.gz"
+            "tunzip-${VERSION}-aarch64-unknown-linux-musl.tar.gz"
+            "tunzip-${VERSION}-x86_64-pc-windows-msvc.zip"
+          )
+          for f in "${EXPECTED[@]}"; do
+            if [[ ! -s "$DIST/$f" ]]; then
+              echo "::error::Expected release archive missing: $DIST/$f"
+              exit 1
+            fi
+          done
+          ./scripts/package.sh --checksums "$DIST"
+
+      - name: Sign archives and SHA256SUMS with minisign (when MINISIGN_SECRET_KEY is present)
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+          MINISIGN_SECRET_KEY_PASSWORD: ${{ secrets.MINISIGN_SECRET_KEY_PASSWORD }}
+          MINISIGN_PUBLIC_KEY: ${{ vars.MINISIGN_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$MINISIGN_SECRET_KEY" ]]; then
+            echo "::warning::MINISIGN_SECRET_KEY secret is not set; skipping minisign signatures"
+            exit 0
+          fi
+
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends minisign
+
+          KEY_FILE="$RUNNER_TEMP/minisign.key"
+          if printf '%s\n' "$MINISIGN_SECRET_KEY" | grep -q '^untrusted comment:'; then
+            printf '%s\n' "$MINISIGN_SECRET_KEY" > "$KEY_FILE"
+          else
+            printf '%s' "$MINISIGN_SECRET_KEY" | base64 --decode > "$KEY_FILE"
+          fi
+          chmod 600 "$KEY_FILE"
+
+          DIST="target/release/dist"
+          shopt -s nullglob
+          TO_SIGN=("$DIST"/tunzip-*.tar.gz "$DIST"/tunzip-*.zip "$DIST/SHA256SUMS")
+          for f in "${TO_SIGN[@]}"; do
+            minisign -S -s "$KEY_FILE" -m "$f" -x "${f}.minisig" <<< "$MINISIGN_SECRET_KEY_PASSWORD"
+            [[ -s "${f}.minisig" ]] || { echo "::error::Failed to produce ${f}.minisig"; exit 1; }
+            if [[ -n "$MINISIGN_PUBLIC_KEY" ]]; then
+              minisign -Vq -P "$MINISIGN_PUBLIC_KEY" -m "$f" -x "${f}.minisig"
+            fi
+            echo "Signed $(basename "$f") -> $(basename "${f}.minisig")"
+          done
+
+      - name: Clean up minisign key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/minisign.key"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            target/release/dist/tunzip-*.tar.gz
+            target/release/dist/tunzip-*.zip
+            target/release/dist/SHA256SUMS
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          IS_PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          DIST="target/release/dist"
+          shopt -s nullglob
+          ASSETS=(
+            "$DIST"/tunzip-"${VERSION}"-*.tar.gz
+            "$DIST"/tunzip-"${VERSION}"-*.zip
+            "$DIST"/SHA256SUMS
+            "$DIST"/*.minisig
+            LICENSE-APACHE
+            LICENSE-MIT
+          )
+          echo "Uploading ${#ASSETS[@]} release asset(s) to $TAG:"
+          printf '  %s\n' "${ASSETS[@]}"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            if [[ "$IS_PRERELEASE" == "true" ]]; then
+              gh release edit "$TAG" --prerelease
+            else
+              gh release edit "$TAG" --prerelease=false
+            fi
+          else
+            ARGS=(--title "tunzip ${TAG}" --generate-notes)
+            if [[ "$IS_PRERELEASE" == "true" ]]; then
+              ARGS+=(--prerelease)
+            fi
+            gh release create "$TAG" "${ASSETS[@]}" "${ARGS[@]}"
+          fi
+
+      - name: Bump Formula/tunzip.rb in BaseDatum/homebrew-tap
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          IS_PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+          SKIP_TAP: ${{ inputs.skip_tap }}
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          if [[ "$SKIP_TAP" == "true" || "$IS_PRERELEASE" == "true" ]]; then
+            echo "Homebrew tap bump skipped (skip_tap=$SKIP_TAP, prerelease=$IS_PRERELEASE)"
+            ./scripts/bump-homebrew-tap.sh \
+              --version "$VERSION" \
+              --checksums target/release/dist/SHA256SUMS \
+              --base-url "$BASE_URL" \
+              --out target/release/dist/tunzip.rb \
+              --dry-run
+            exit 0
+          fi
+
+          if [[ -z "$HOMEBREW_TAP_TOKEN" ]]; then
+            echo "::warning::HOMEBREW_TAP_TOKEN secret is not set; skipping Homebrew tap bump"
+            ./scripts/bump-homebrew-tap.sh \
+              --version "$VERSION" \
+              --checksums target/release/dist/SHA256SUMS \
+              --base-url "$BASE_URL" \
+              --out target/release/dist/tunzip.rb \
+              --dry-run
+            exit 0
+          fi
+
+          AUTH_B64="$(printf 'x-access-token:%s' "$HOMEBREW_TAP_TOKEN" | base64 | tr -d '\n')"
+          git config --global "http.https://github.com/BaseDatum/homebrew-tap.git.extraheader" "AUTHORIZATION: basic ${AUTH_B64}"
+          git config --global user.name "tunzip-release[bot]"
+          git config --global user.email "release@tun.zip"
+
+          ./scripts/bump-homebrew-tap.sh \
+            --version "$VERSION" \
+            --checksums target/release/dist/SHA256SUMS \
+            --base-url "$BASE_URL" \
+            --tap-repo "https://github.com/BaseDatum/homebrew-tap.git" \
+            --out target/release/dist/tunzip.rb
+
+      - name: Clean up Homebrew tap credentials
+        if: always()
+        run: |
+          git config --global --unset-all "http.https://github.com/BaseDatum/homebrew-tap.git.extraheader" 2>/dev/null || true
