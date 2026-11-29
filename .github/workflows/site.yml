@@ -1,0 +1,118 @@
+name: Site
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "site/**"
+      - "deploy/site/**"
+      - "install.sh"
+      - "install.ps1"
+      - ".github/workflows/site.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - "deploy/site/**"
+      - "install.sh"
+      - "install.ps1"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-check:
+    name: Build static site & verify JS budget
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install DejaVu fonts for deterministic OG PNG rendering
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1"
+
+      - name: Install site dependencies
+        working-directory: site
+        run: bun install --frozen-lockfile || bun install
+
+      - name: Build site
+        working-directory: site
+        run: bun run build
+
+      - name: Enforce total JS gzip budget (< 60 KB)
+        working-directory: site
+        run: |
+          total_gz=0
+          for f in dist/assets/*.js; do
+            [ -e "$f" ] || continue
+            sz=$(gzip -c "$f" | wc -c)
+            echo "$f: ${sz} B gz"
+            total_gz=$((total_gz + sz))
+          done
+          echo "Total JS gzip: ${total_gz} B (limit: 61440 B)"
+          if [ "$total_gz" -ge 61440 ]; then
+            echo "ERROR: JS gzip budget exceeded (${total_gz} >= 61440)" >&2
+            exit 1
+          fi
+
+      - name: Verify required static artifacts
+        working-directory: site/dist
+        run: |
+          for p in index.html terms/index.html abuse/index.html llms.txt llms-full.txt robots.txt sitemap.xml favicon.svg og.png install.sh install.ps1; do
+            test -s "$p" || { echo "Missing or empty dist/$p" >&2; exit 1; }
+          done
+
+  container:
+    name: Build & push GHCR image
+    needs: build-and-check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/basedatum/tunzip-site
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/site/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
