@@ -3,1578 +3,205 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>tunzip — Local TLS, Blind Edge HTTPS Tunnels (tun.zip)</title>
+    <title>tunzip — Localhost, anywhere. Free HTTPS tunnels</title>
     <meta
       name="description"
-      content="Free, agent-first blind-edge HTTPS tunnels. Private keys never leave your machine and TLS terminates locally over an encrypted iroh QUIC tunnel. Native CLI and MCP server by BaseDatum."
+      content="Free HTTPS tunnels for people and agents. Encrypted all the way to your machine."
     />
     <meta name="theme-color" content="#000000" />
     <link rel="canonical" href="https://tun.zip/" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
 
     <!-- Open Graph / Social -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="tun.zip" />
     <meta property="og:url" content="https://tun.zip/" />
-    <meta property="og:title" content="tunzip — Local TLS. Blind edge." />
+    <meta property="og:title" content="tunzip — Localhost, anywhere." />
     <meta
       property="og:description"
-      content="Free, agent-first HTTPS tunnels. Your private keys never leave your machine; the tun.zip edge sees only SNI."
+      content="Free HTTPS tunnels for people and agents. Encrypted all the way to your machine."
     />
     <meta property="og:image" content="https://tun.zip/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Blind-edge architecture diagram: Visitor to tun.zip edge (sees only SNI) to encrypted iroh QUIC tunnel to your machine terminating TLS locally."
+      content="The tunzip logo with the line: Free HTTPS tunnels for people and agents. Encrypted all the way to your machine."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="tunzip — Local TLS. Blind edge." />
+    <meta name="twitter:title" content="tunzip — Localhost, anywhere." />
     <meta
       name="twitter:description"
-      content="Free, agent-first HTTPS tunnels. Private keys never leave your machine; TLS terminates locally."
+      content="Free HTTPS tunnels for people and agents. Encrypted all the way to your machine."
     />
     <meta name="twitter:image" content="https://tun.zip/og.png" />
   </head>
   <body>
-    <header class="site-header">
-      <div class="wrap nav-bar">
-        <a class="brand" href="/">
-          <span class="brand-mark" aria-hidden="true">T</span>
-          <span>TUN.ZIP</span>
-        </a>
-
-        <nav aria-label="Primary">
-          <ul class="nav-links">
-            <li><a href="#architecture">Blind Edge</a></li>
-            <li><a href="#quickstart">Quick Start</a></li>
-            <li><a href="#mcp">MCP</a></li>
-            <li><a href="#cli">CLI</a></li>
-            <li><a href="#security">Security</a></li>
-            <li><a href="#faq">FAQ</a></li>
-          </ul>
-        </nav>
-
-        <div class="nav-actions">
-          <a class="nav-llms" href="/llms.txt">llms.txt</a>
-          <a class="btn btn-primary btn-sm" href="#install">Install tunzip</a>
-          <button
-            class="nav-toggle"
-            type="button"
-            data-nav-toggle
-            aria-expanded="false"
-            aria-controls="mobile-nav"
-          >
-            Menu
-          </button>
+    <header class="site-header over">
+      <nav class="nav wrap" aria-label="Primary">
+        <a class="wm" href="/" aria-label="tunzip home">tun<svg class="wm-g" viewBox="0 0 64 64" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="24" stroke-width="7.5"/><circle cx="32" cy="37" r="10" stroke-width="6"/><circle cx="32" cy="38.5" r="4.4" fill="currentColor" stroke="none"/></svg>zip</a>
+        <ul class="nav-links" id="nav-links">
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#agents">Agents</a></li>
+          <li><a href="#install">Install</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="https://github.com/BaseDatum/tunzip#readme">Docs</a></li>
+        </ul>
+        <div class="nav-end">
+          <a class="nav-cta" href="https://github.com/BaseDatum/tunzip">GitHub</a>
+          <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" data-nav-toggle>Menu</button>
         </div>
-      </div>
+      </nav>
     </header>
 
-    <nav id="mobile-nav" class="mobile-drawer" data-mobile-drawer aria-label="Mobile navigation">
-      <ul>
-        <li><a href="#architecture">Blind Edge</a></li>
-        <li><a href="#install">Install</a></li>
-        <li><a href="#quickstart">Quick Start</a></li>
-        <li><a href="#mcp">MCP Server</a></li>
-        <li><a href="#cli">CLI Reference</a></li>
-        <li><a href="#security">Security Model</a></li>
-        <li><a href="#faq">FAQ</a></li>
-        <li><a href="/llms.txt">llms.txt</a></li>
-        <li><a href="/terms">Terms</a></li>
-        <li><a href="/abuse">Abuse</a></li>
-      </ul>
-    </nav>
-
     <main>
-      <!-- HERO -->
-      <section class="hero bg-grid" aria-labelledby="hero-title">
-        <div class="wrap hero-grid">
+      <section class="hero" aria-labelledby="hero-title">
+        <canvas class="hero-canvas" aria-hidden="true" data-hero></canvas>
+        <div class="hero-copy">
+          <h1 id="hero-title">Localhost, anywhere.</h1>
+          <p class="hero-sub">Free HTTPS tunnels for people and agents. Encrypted all the way to your machine.</p>
+          <div class="pill"><code>curl -fsSL https://tun.zip/install.sh | sh</code><button class="pill-copy" type="button" data-copy="curl -fsSL https://tun.zip/install.sh | sh" aria-label="Copy: curl -fsSL https://tun.zip/install.sh | sh">Copy</button></div>
+          <p class="hero-alt">or <a href="#install">brew install basedatum/tap/tunzip</a> · <a href="#install">Windows</a> · <a href="#install">Cargo</a></p>
+        </div>
+      </section>
+
+      <section class="steps" aria-labelledby="steps-title">
+        <h2 id="steps-title" class="sr-only">Three steps</h2>
+        <ol class="steps-grid">
+          <li><span class="step-n" aria-hidden="true">01</span><h3>Install</h3><p>One small binary for macOS, Linux and Windows. No account to make.</p><code>curl -fsSL tun.zip/install.sh | sh</code></li>
+          <li><span class="step-n" aria-hidden="true">02</span><h3>Share</h3><p>Point it at a port or a folder. Your keys are made on your machine and stay there.</p><code>tunzip share 3000</code></li>
+          <li><span class="step-n" aria-hidden="true">03</span><h3>Live</h3><p>You get a public HTTPS address in seconds. Keep a permanent name if you like.</p><code>https://orbital.tun.zip</code></li>
+        </ol>
+      </section>
+
+      <section class="how" id="how" aria-labelledby="how-title">
+        <div class="wrap how-head">
+          <div><p class="lbl">How it works</p><h2 id="how-title">Your laptop, at a public address.</h2></div>
+          <p class="lead">Someone opens your link. Their request travels through tun.zip to your machine, your app answers, and the response goes straight back. It's encrypted the whole way, and only your machine can read it.</p>
+        </div>
+
+        <div class="split" data-split>
+          <div class="side side-l">
+            <p class="tag">The internet</p>
+            <div class="bw" data-browser>
+              <div class="bw-bar" aria-hidden="true"><i></i><i></i><i></i><span>https://orbital.tun.zip</span></div>
+              <div class="bw-pg">
+                <p class="bw-title">My prototype</p>
+                <div class="bw-ln" style="width: 90%"></div>
+                <div class="bw-ln" style="width: 70%"></div>
+                <div class="bw-st"><b>SIGN UP</b><span data-status aria-live="polite">Signed in as sam@example.com</span></div>
+              </div>
+              <div class="net"><div class="net-h">NETWORK</div><div data-net><div><em>GET  </em>/            <em>200</em> · 4ms</div><div><em>POST </em>/api/signup  <em>201</em> · 7ms</div><div><em>GET  </em>/api/me      <em>200</em> · 3ms</div></div></div>
+            </div>
+          </div>
+          <div class="seam" aria-hidden="true">
+            <div class="portal-wrap" data-portal>
+              <svg class="portal portal-v" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <defs><clipPath id="pcl"><rect x="0" y="0" width="32" height="64"/></clipPath><clipPath id="pcr"><rect x="32" y="0" width="32" height="64"/></clipPath></defs>
+            <g clip-path="url(#pcl)"><circle cx="32" cy="32" r="30" fill="#000"/><g fill="none" stroke="#fff"><circle cx="32" cy="32" r="26" stroke-width="3.5"/><ellipse cx="32" cy="37" rx="13.5" ry="12.5" stroke-width="2.6"/></g><circle cx="32" cy="42" r="4.2" fill="#fff"/></g>
+            <g clip-path="url(#pcr)"><circle cx="32" cy="32" r="30" fill="#fff"/><g fill="none" stroke="#000"><circle cx="32" cy="32" r="26" stroke-width="3.5"/><ellipse cx="32" cy="37" rx="13.5" ry="12.5" stroke-width="2.6"/></g><circle cx="32" cy="42" r="4.2" fill="#000"/></g>
+          </svg>
+              <svg class="portal portal-h" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <defs><clipPath id="pct"><rect x="0" y="0" width="64" height="32"/></clipPath><clipPath id="pcb"><rect x="0" y="32" width="64" height="32"/></clipPath></defs>
+            <g clip-path="url(#pct)"><circle cx="32" cy="32" r="30" fill="#000"/><g fill="none" stroke="#fff"><circle cx="32" cy="32" r="26" stroke-width="3.5"/><ellipse cx="32" cy="37" rx="13.5" ry="12.5" stroke-width="2.6"/></g><circle cx="32" cy="42" r="4.2" fill="#fff"/></g>
+            <g clip-path="url(#pcb)"><circle cx="32" cy="32" r="30" fill="#fff"/><g fill="none" stroke="#000"><circle cx="32" cy="32" r="26" stroke-width="3.5"/><ellipse cx="32" cy="37" rx="13.5" ry="12.5" stroke-width="2.6"/></g><circle cx="32" cy="42" r="4.2" fill="#000"/></g>
+          </svg>
+            </div>
+            <span class="enc enc-l">ENCRYPTED</span><span class="enc enc-r">THE WHOLE WAY</span>
+            <span class="flow-lbl flow-q" data-lbl-q>REQUEST →</span><span class="flow-lbl flow-s" data-lbl-s>← RESPONSE</span>
+          </div>
+          <div class="side side-r">
+            <p class="tag">Your laptop</p>
+            <div class="term" data-term><div><em>$ tunzip share 3000</em></div><div>LIVE  https://orbital.tun.zip → 127.0.0.1:3000</div><div>keys  on this machine · exp 8h</div><div> </div><div class="in">→ GET  /</div><div class="out">← 200 OK · 4ms</div><div class="in">→ POST /api/signup</div><div class="out">← 201 Created · 7ms</div><div class="in">→ GET  /api/me</div><div class="out">← 200 OK · 3ms</div></div>
+          </div>
+          <canvas class="flow-canvas" aria-hidden="true" data-flow></canvas>
+        </div>
+
+        <div class="sees">
+          <div><p class="lbl">Visitors see</p><h3>A normal website</h3><p>A real HTTPS address with a valid certificate. Works in any browser, from any network.</p></div>
+          <div><p class="lbl">We see</p><h3>Only the hostname</h3><p>Our edge passes requests and responses along without ever being able to open them.</p></div>
+          <div><p class="lbl">You see</p><h3>Everything</h3><p>Your keys, your traffic, your port. Nothing leaves your machine unencrypted.</p></div>
+        </div>
+      </section>
+
+      <section class="sec" id="agents" aria-labelledby="agents-title">
+        <div class="wrap agents">
           <div>
-            <p class="eyebrow">BLIND-EDGE TUNNEL // WIRE V1 // FREE</p>
-            <h1 id="hero-title">Local TLS.<br />Blind edge.</h1>
-            <p class="hero-sub">
-              Free, agent-first HTTPS tunnels. Private keys never leave your machine; the edge
-              sees only SNI.
-            </p>
-            <div class="hero-ctas">
-              <a class="btn btn-primary" href="#install">Install tunzip</a>
-              <a class="btn btn-secondary" href="#mcp">Connect MCP</a>
-            </div>
+            <p class="lbl">For agents</p>
+            <h2 id="agents-title">Your agent can share too.</h2>
+            <p class="lead">tunzip has a built-in MCP server, and every command can answer in JSON. Ask your coding agent to put a preview online and it hands you the link.</p>
+            <ul class="checks">
+              <li>Works with Claude Code, Cursor and any MCP client</li>
+              <li>Asks before it shares anything</li>
+              <li>Shows progress while a certificate is being issued</li>
+            </ul>
           </div>
-
-          <div class="terminal-frame" aria-label="Quick start terminal preview">
-            <div class="terminal-head">
-              <span>SESSION // THEUTH/SHARE/1</span>
-              <span id="hero-os-label">UNIX SHELL</span>
+          <div>
+            <div class="code">
+              <div class="code-hd"><span>ADD TO CLAUDE CODE</span><button class="code-copy" type="button" data-copy="claude mcp add tunzip -- tunzip mcp --stdio" aria-label="Copy: claude mcp add tunzip -- tunzip mcp --stdio">Copy</button></div>
+              <pre><code>claude mcp add tunzip -- tunzip mcp --stdio</code></pre>
             </div>
-            <pre class="terminal-body"><code><span class="t-dim">$</span> tunzip init --accept-terms
-<span class="t-out">mesh_id   7a3c9e12... (keys/mesh.key 0600)</span>
-<span class="t-out">engine_id 9f01b448... (keys/engine.key 0600)</span>
-
-<span class="t-dim">$</span> tunzip reserve orbital
-<span class="t-out">csr       P-256 local key -> ACME DNS-01 valid</span>
-<span class="t-out">cert      certs/tun.zip/orbital/chain.pem</span>
-
-<span class="t-dim">$</span> tunzip share 3000
-<span class="t-hi">LIVE      https://orbital.tun.zip -&gt; 127.0.0.1:3000</span>
-<span class="t-dim">tls       local tokio-rustls (h2/http1.1) · exp 8h</span></code></pre>
-            <div class="hero-oneliner">
-              <code id="hero-install-cmd">curl -fsSL https://tun.zip/install.sh | sh</code>
-              <button
-                class="copy-btn"
-                type="button"
-                data-copy
-                data-copy-target="hero-install-cmd"
-              >
-                Copy
-              </button>
-            </div>
+            <div class="chat"><b>YOU</b>Put the dev server online so Sam can try it.</div>
+            <div class="chat"><b>AGENT</b>Done. It's live at <span class="chat-url">https://orbital.tun.zip</span> for the next 8 hours.</div>
           </div>
         </div>
       </section>
 
-      <!-- SPEC TELEMETRY STRIP -->
-      <div class="spec-strip" role="region" aria-label="Core specifications">
-        <div class="wrap spec-grid">
-          <div class="spec-cell">
-            <div class="spec-value">$0 / Free</div>
-            <div class="spec-label">No signup · No paywall</div>
-          </div>
-          <div class="spec-cell">
-            <div class="spec-value">Local P-256</div>
-            <div class="spec-label">Private keys stay 0600 on disk</div>
-          </div>
-          <div class="spec-cell">
-            <div class="spec-value">SNI Only</div>
-            <div class="spec-label">Zero MITM · Zero edge decryption</div>
-          </div>
-          <div class="spec-cell">
-            <div class="spec-value">11 MCP Tools</div>
-            <div class="spec-label">Stdio + loopback Streamable HTTP</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 01 // WHAT IT IS -->
-      <section class="section" id="overview" aria-labelledby="overview-title">
+      <section class="sec" id="install" aria-labelledby="install-title">
         <div class="wrap">
-          <div class="section-head">
-            <div class="section-index">01 // OVERVIEW</div>
-            <div>
-              <h2 class="section-title" id="overview-title">
-                End-to-end encrypted shares built for humans and autonomous agents.
-              </h2>
-              <p class="section-lead">
-                Conventional tunneling proxies terminate TLS on their servers and inspect every
-                request. <code>tunzip</code> routes raw TLS ciphertext straight to your machine over
-                an authenticated <code>iroh</code> QUIC tunnel.
-              </p>
-            </div>
-          </div>
-
-          <div class="principles-grid">
-            <article class="principle principle-wide">
-              <div class="principle-num">P.01 // CRYPTOGRAPHIC ISOLATION</div>
-              <h3>Keys never leave your machine</h3>
-              <p>
-                Your machine generates its own P-256 ECDSA certificate key (<code>0600</code>) and
-                sends only a signed PKCS#10 CSR. The edge runs ACME DNS-01 to fetch a Let's Encrypt
-                certificate chain, and your client verifies the leaf public key before terminating
-                TLS locally with <code>tokio-rustls</code>.
-              </p>
-            </article>
-
-            <article class="principle">
-              <div class="principle-num">P.02 // COST</div>
-              <h3>Completely free</h3>
-              <p>
-                No account creation, no credit card, no metered tiers. Install the single Rust
-                binary, accept the edge terms once, and publish immediately on <code>tun.zip</code>.
-              </p>
-            </article>
-
-            <article class="principle">
-              <div class="principle-num">P.03 // AGENT-FIRST</div>
-              <h3>Native MCP + JSON CLI</h3>
-              <p>
-                Built for coding agents from day one. Every CLI command supports <code>--json</code>,
-                and <code>tunzip mcp</code> exposes 11 typed tools, structured outputs, ACME queue
-                progress streaming, and consent elicitation.
-              </p>
-            </article>
-
-            <article class="principle">
-              <div class="principle-num">P.04 // IDENTITY</div>
-              <h3>Reserve a permanent name</h3>
-              <p>
-                Claim <code>&lt;name&gt;.tun.zip</code> (plus wildcard
-                <code>&lt;sub&gt;.&lt;name&gt;.tun.zip</code>) bound to your local Ed25519
-                <code>mesh.key</code>, or spin up an instant 6-character random label.
-              </p>
-            </article>
-
-            <article class="principle">
-              <div class="principle-num">P.05 // CONFIGURATION</div>
-              <h3>Simple YAML, zero secrets</h3>
-              <p>
-                One readable 10-key <code>config.yaml</code> file. Every private key and bearer
-                token is kept strictly out of YAML in <code>0600</code> files under
-                <code>data_dir</code>.
-              </p>
-            </article>
-          </div>
+          <p class="lbl">Install</p>
+          <h2 id="install-title">One line. Any machine.</h2>
+          <p class="lead">A single small binary with nothing else to install. The script checks the signature before it installs anything.</p>
+          <ul class="irows">
+            <li><span class="os">macOS · Linux</span><code>curl -fsSL https://tun.zip/install.sh | sh</code><button class="copy" type="button" data-copy="curl -fsSL https://tun.zip/install.sh | sh" aria-label="Copy: curl -fsSL https://tun.zip/install.sh | sh">Copy</button></li>
+            <li><span class="os">Homebrew</span><code>brew install basedatum/tap/tunzip</code><button class="copy" type="button" data-copy="brew install basedatum/tap/tunzip" aria-label="Copy: brew install basedatum/tap/tunzip">Copy</button></li>
+            <li><span class="os">Windows</span><code>irm https://tun.zip/install.ps1 | iex</code><button class="copy" type="button" data-copy="irm https://tun.zip/install.ps1 | iex" aria-label="Copy: irm https://tun.zip/install.ps1 | iex">Copy</button></li>
+            <li><span class="os">Cargo</span><code>cargo install tunzip</code><button class="copy" type="button" data-copy="cargo install tunzip" aria-label="Copy: cargo install tunzip">Copy</button></li>
+          </ul>
         </div>
       </section>
 
-      <!-- 02 // BLIND-EDGE ARCHITECTURAL DIAGRAM -->
-      <section class="section bg-grid" id="architecture" aria-labelledby="arch-title">
-        <div class="wrap">
-          <div class="section-head">
-            <div class="section-index">02 // BLIND-EDGE ARCHITECTURE</div>
-            <div>
-              <h2 class="section-title" id="arch-title">One wire. Four hops. Zero edge plaintext.</h2>
-              <p class="section-lead">
-                The <code>tun.zip</code> edge operates strictly as a blind TCP/SNI splicer. It never
-                holds your certificate key, never answers a TLS handshake on port 443, and never sees
-                an HTTP header or body.
-              </p>
-            </div>
-          </div>
-
-          <div class="diagram-shell">
-            <div class="diagram-meta">
-              <span>SCHEMATIC // TUN.ZIP BLIND-EDGE DATA PLANE</span>
-              <span>ALPN: THEUTH/SHARE/1 · PROXY V2 · TLS 1.3 E2E</span>
-            </div>
-
-            <svg
-              class="diagram-svg"
-              viewBox="0 0 1120 380"
-              role="img"
-              aria-labelledby="diag-title diag-desc"
-            >
-              <title id="diag-title">Blind-edge tunnel data flow diagram</title>
-              <desc id="diag-desc">
-                Visitor connects over HTTPS TLS to the tun.zip blind edge, which peeks only the SNI
-                hostname without decrypting, forwards raw TLS bytes with a PROXY v2 header over an
-                encrypted iroh QUIC tunnel, and your machine terminates TLS locally with its P-256
-                private key.
-              </desc>
-
-              <!-- Outer E2E TLS span above -->
-              <path
-                d="M 122 52 V 28 H 982 V 52"
-                fill="none"
-                stroke="#ffffff"
-                stroke-width="1.5"
-              />
-              <rect x="372" y="14" width="360" height="26" fill="#000000" stroke="#ffffff" stroke-width="1"/>
-              <text
-                x="552"
-                y="31"
-                text-anchor="middle"
-                fill="#ffffff"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11.5"
-                font-weight="600"
-                letter-spacing="2"
-              >
-                END-TO-END TLS 1.3 CIPHERTEXT
-              </text>
-
-              <!-- NODE 1: VISITOR -->
-              <rect
-                x="16"
-                y="72"
-                width="212"
-                height="196"
-                fill="#080808"
-                stroke="#ffffff"
-                stroke-width="1.75"
-              />
-              <line x1="16" y1="108" x2="228" y2="108" stroke="#262626" stroke-width="1"/>
-              <text
-                x="32"
-                y="95"
-                fill="#8c8c8c"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11"
-                letter-spacing="1.5"
-              >
-                01 // VISITOR
-              </text>
-              <text
-                x="32"
-                y="142"
-                fill="#ffffff"
-                font-family="Space Grotesk, sans-serif"
-                font-size="22"
-                font-weight="700"
-              >
-                Browser / API
-              </text>
-              <text
-                x="32"
-                y="174"
-                fill="#b8b8b8"
-                font-family="IBM Plex Mono, monospace"
-                font-size="12"
-              >
-                TCP 443 · TLS 1.3
-              </text>
-              <text
-                x="32"
-                y="198"
-                fill="#b8b8b8"
-                font-family="IBM Plex Mono, monospace"
-                font-size="12"
-              >
-                SNI: app.tun.zip
-              </text>
-              <text
-                x="32"
-                y="222"
-                fill="#8c8c8c"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11"
-              >
-                Verifies leaf cert
-              </text>
-              <text
-                x="32"
-                y="242"
-                fill="#8c8c8c"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11"
-              >
-                from your machine
-              </text>
-
-              <!-- ARROW 1 -> 2 -->
-              <line x1="228" y1="170" x2="292" y2="170" stroke="#ffffff" stroke-width="1.75"/>
-              <polygon points="292,164 304,170 292,176" fill="#ffffff"/>
-              <text
-                x="264"
-                y="156"
-                text-anchor="middle"
-                fill="#b8b8b8"
-                font-family="IBM Plex Mono, monospace"
-                font-size="10.5"
-              >
-                TLS 443
-              </text>
-
-              <!-- NODE 2: BLIND EDGE (DASHED UNTRUSTED ZONE) -->
-              <rect
-                x="304"
-                y="72"
-                width="244"
-                height="196"
-                fill="#060606"
-                stroke="#8c8c8c"
-                stroke-width="1.75"
-                stroke-dasharray="7 5"
-              />
-              <line x1="304" y1="108" x2="548" y2="108" stroke="#262626" stroke-width="1"/>
-              <text
-                x="320"
-                y="95"
-                fill="#8c8c8c"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11"
-                letter-spacing="1.5"
-              >
-                02 // TUN.ZIP EDGE
-              </text>
-              <text
-                x="320"
-                y="142"
-                fill="#ffffff"
-                font-family="Space Grotesk, sans-serif"
-                font-size="22"
-                font-weight="700"
-              >
-                Blind Splicer
-              </text>
-              <rect x="320" y="158" width="212" height="26" fill="#141414" stroke="#4a4a4a" stroke-width="1"/>
-              <text
-                x="330"
-                y="175"
-                fill="#ffffff"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11.5"
-                font-weight="600"
-              >
-                SEES ONLY SNI HOSTNAME
-              </text>
-              <text
-                x="320"
-                y="208"
-                fill="#b8b8b8"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11.5"
-              >
-                HAProxy ssl-passthrough
-              </text>
-              <text
-                x="320"
-                y="228"
-                fill="#8c8c8c"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11"
-              >
-                No cert presented on 443
-              </text>
-              <text
-                x="320"
-                y="248"
-                fill="#8c8c8c"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11"
-              >
-                Replays raw ClientHello
-              </text>
-
-              <!-- ARROW 2 -> 3 -->
-              <line x1="548" y1="170" x2="612" y2="170" stroke="#ffffff" stroke-width="1.75"/>
-              <polygon points="612,164 624,170 612,176" fill="#ffffff"/>
-              <text
-                x="584"
-                y="156"
-                text-anchor="middle"
-                fill="#b8b8b8"
-                font-family="IBM Plex Mono, monospace"
-                font-size="10.5"
-              >
-                BI-STREAM
-              </text>
-
-              <!-- NODE 3: ENCRYPTED QUIC TUNNEL -->
-              <rect
-                x="624"
-                y="72"
-                width="196"
-                height="196"
-                fill="#080808"
-                stroke="#ffffff"
-                stroke-width="1.5"
-              />
-              <line x1="624" y1="108" x2="820" y2="108" stroke="#262626" stroke-width="1"/>
-              <text
-                x="640"
-                y="95"
-                fill="#8c8c8c"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11"
-                letter-spacing="1.5"
-              >
-                03 // TUNNEL
-              </text>
-              <text
-                x="640"
-                y="142"
-                fill="#ffffff"
-                font-family="Space Grotesk, sans-serif"
-                font-size="22"
-                font-weight="700"
-              >
-                iroh QUIC
-              </text>
-              <text
-                x="640"
-                y="174"
-                fill="#b8b8b8"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11.5"
-              >
-                Encrypted transport
-              </text>
-              <text
-                x="640"
-                y="198"
-                fill="#b8b8b8"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11.5"
-              >
-                PROXY v2 preamble
-              </text>
-              <text
-                x="640"
-                y="222"
-                fill="#8c8c8c"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11"
-              >
-                Ed25519 engine_key
-              </text>
-              <text
-                x="640"
-                y="242"
-                fill="#8c8c8c"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11"
-              >
-                256 streams / tunnel
-              </text>
-
-              <!-- ARROW 3 -> 4 -->
-              <line x1="820" y1="170" x2="868" y2="170" stroke="#ffffff" stroke-width="1.75"/>
-              <polygon points="868,164 880,170 868,176" fill="#ffffff"/>
-
-              <!-- NODE 4: YOUR MACHINE (INVERTED MONOLITH) -->
-              <rect
-                x="880"
-                y="72"
-                width="224"
-                height="196"
-                fill="#ffffff"
-                stroke="#ffffff"
-                stroke-width="2"
-              />
-              <line x1="880" y1="108" x2="1104" y2="108" stroke="#d4d4d4" stroke-width="1"/>
-              <text
-                x="896"
-                y="95"
-                fill="#404040"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11"
-                font-weight="600"
-                letter-spacing="1.5"
-              >
-                04 // YOUR MACHINE
-              </text>
-              <text
-                x="896"
-                y="142"
-                fill="#000000"
-                font-family="Space Grotesk, sans-serif"
-                font-size="22"
-                font-weight="700"
-              >
-                Terminates TLS
-              </text>
-              <text
-                x="896"
-                y="174"
-                fill="#000000"
-                font-family="IBM Plex Mono, monospace"
-                font-size="12"
-                font-weight="600"
-              >
-                tokio-rustls (aws-lc)
-              </text>
-              <text
-                x="896"
-                y="198"
-                fill="#262626"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11.5"
-              >
-                key.pem (P-256 · 0600)
-              </text>
-              <text
-                x="896"
-                y="222"
-                fill="#262626"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11.5"
-              >
-                HTTP/2 · WS · DirPin
-              </text>
-              <text
-                x="896"
-                y="242"
-                fill="#262626"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11.5"
-              >
-                -&gt; 127.0.0.1:&lt;port&gt;
-              </text>
-
-              <!-- Control plane annotation at bottom -->
-              <line x1="426" y1="268" x2="426" y2="328" stroke="#4a4a4a" stroke-width="1.25" stroke-dasharray="4 4"/>
-              <line x1="992" y1="268" x2="992" y2="328" stroke="#4a4a4a" stroke-width="1.25" stroke-dasharray="4 4"/>
-              <line x1="426" y1="328" x2="992" y2="328" stroke="#4a4a4a" stroke-width="1.25" stroke-dasharray="4 4"/>
-              <rect x="536" y="314" width="346" height="28" fill="#000000" stroke="#4a4a4a" stroke-width="1"/>
-              <text
-                x="709"
-                y="332"
-                text-anchor="middle"
-                fill="#b8b8b8"
-                font-family="IBM Plex Mono, monospace"
-                font-size="11"
-              >
-                CONTROL PLANE: CSR -&gt; ACME DNS-01 -&gt; CERT CHAIN
-              </text>
-            </svg>
-
-            <div class="hop-ledger">
-              <div class="hop-item">
-                <div class="hop-tag">HOP 01 // VISITOR</div>
-                <strong>Standard HTTPS client</strong>
-                <p>
-                  Connects to <code>https://&lt;name&gt;.tun.zip</code> on TCP 443. Sends TLS
-                  <code>ClientHello</code> carrying SNI.
-                </p>
-              </div>
-              <div class="hop-item">
-                <div class="hop-tag">HOP 02 // BLIND EDGE</div>
-                <strong>SNI peek &amp; splice</strong>
-                <p>
-                  HAProxy passes TCP straight through. Edge reads only SNI (≤ 16 KiB), resolves the
-                  owner tunnel, and replays raw bytes untouched.
-                </p>
-              </div>
-              <div class="hop-item">
-                <div class="hop-tag">HOP 03 // QUIC TUNNEL</div>
-                <strong>iroh bi-stream + PROXY v2</strong>
-                <p>
-                  Authenticated by your local Ed25519 <code>engine.key</code>. Prepends PROXY v2
-                  visitor metadata, then copies ciphertext bidirectionally.
-                </p>
-              </div>
-              <div class="hop-item">
-                <div class="hop-tag">HOP 04 // LOCAL HOST</div>
-                <strong>Local TLS &amp; HTTP/2</strong>
-                <p>
-                  <code>tunzip</code> terminates TLS using your local P-256 key, enforces route &amp;
-                  gate checks, and serves your port or directory.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 03 // INSTALL -->
-      <section class="section" id="install" aria-labelledby="install-title">
-        <div class="wrap">
-          <div class="section-head">
-            <div class="section-index">03 // INSTALL</div>
-            <div>
-              <h2 class="section-title" id="install-title">Single static binary. Zero runtime deps.</h2>
-              <p class="section-lead" id="install-os-detected">
-                Choose your package manager or download a signed binary directly from GitHub Releases.
-              </p>
-            </div>
-          </div>
-
-          <div id="install-tabs">
-            <div class="tab-bar" role="tablist" aria-label="Installation methods">
-              <button
-                class="tab-btn"
-                type="button"
-                role="tab"
-                data-tab="shell"
-                aria-selected="true"
-                aria-controls="panel-shell"
-              >
-                macOS / Linux (curl)
-              </button>
-              <button
-                class="tab-btn"
-                type="button"
-                role="tab"
-                data-tab="brew"
-                aria-selected="false"
-                aria-controls="panel-brew"
-              >
-                Homebrew
-              </button>
-              <button
-                class="tab-btn"
-                type="button"
-                role="tab"
-                data-tab="cargo"
-                aria-selected="false"
-                aria-controls="panel-cargo"
-              >
-                Cargo
-              </button>
-              <button
-                class="tab-btn"
-                type="button"
-                role="tab"
-                data-tab="windows"
-                aria-selected="false"
-                aria-controls="panel-windows"
-              >
-                Windows (PowerShell)
-              </button>
-            </div>
-
-            <div class="tab-panel" id="panel-shell" role="tabpanel" data-panel="shell">
-              <div class="code-bar">
-                <span>POSIX SHELL · VERIFIES SHA-256 &amp; MINISIGN · INSTALLS TO ~/.LOCAL/BIN</span>
-                <button class="copy-btn" type="button" data-copy data-copy-target="cmd-shell">
-                  Copy
-                </button>
-              </div>
-              <pre class="code-pre"><code id="cmd-shell">curl -fsSL https://tun.zip/install.sh | sh</code></pre>
-              <div class="code-note">
-                Inspect the script first at
-                <a class="inline-link" href="/install.sh"><code>https://tun.zip/install.sh</code></a>.
-                Downloads signed macOS binaries or static Linux musl binaries.
-              </div>
-            </div>
-
-            <div class="tab-panel" id="panel-brew" role="tabpanel" data-panel="brew" hidden>
-              <div class="code-bar">
-                <span>HOMEBREW · MACOS &amp; LINUX</span>
-                <button class="copy-btn" type="button" data-copy data-copy-target="cmd-brew">
-                  Copy
-                </button>
-              </div>
-              <pre class="code-pre"><code id="cmd-brew">brew install basedatum/tap/tunzip</code></pre>
-              <div class="code-note">
-                Installed from BaseDatum's official tap (<code>BaseDatum/homebrew-tap</code>) with
-                pinned SHA-256 verification.
-              </div>
-            </div>
-
-            <div class="tab-panel" id="panel-cargo" role="tabpanel" data-panel="cargo" hidden>
-              <div class="code-bar">
-                <span>RUST / CRATES.IO · ALL PLATFORMS</span>
-                <button class="copy-btn" type="button" data-copy data-copy-target="cmd-cargo">
-                  Copy
-                </button>
-              </div>
-              <pre class="code-pre"><code id="cmd-cargo">cargo install tunzip</code></pre>
-              <div class="code-note">
-                Builds cleanly from source with vendored <code>share-proto</code> and zero external
-                C toolchains required beyond Rust 1.88+.
-              </div>
-            </div>
-
-            <div class="tab-panel" id="panel-windows" role="tabpanel" data-panel="windows" hidden>
-              <div class="code-bar">
-                <span>POWERSHELL · WINDOWS X64</span>
-                <button class="copy-btn" type="button" data-copy data-copy-target="cmd-windows">
-                  Copy
-                </button>
-              </div>
-              <pre class="code-pre"><code id="cmd-windows">irm https://tun.zip/install.ps1 | iex</code></pre>
-              <div class="code-note">
-                Inspect at
-                <a class="inline-link" href="/install.ps1"><code>https://tun.zip/install.ps1</code></a>.
-                Installs per-user under <code>%LOCALAPPDATA%\tunzip\bin</code>.
-              </div>
-            </div>
-          </div>
-
-          <div class="releases-box">
-            <div class="releases-head">
-              <h3>Direct Release Archives</h3>
-              <span class="release-status" id="release-status">
-                Querying GitHub Releases…
-              </span>
-            </div>
-            <div class="data-table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Platform</th>
-                    <th>Target Triple</th>
-                    <th>Packaging</th>
-                    <th>Download</th>
-                  </tr>
-                </thead>
-                <tbody id="release-tbody">
-                  <tr>
-                    <td><strong>macOS (Apple Silicon)</strong></td>
-                    <td><code>aarch64-apple-darwin</code></td>
-                    <td>Signed &amp; notarized binary</td>
-                    <td>
-                      <a
-                        class="inline-link"
-                        href="https://github.com/BaseDatum/tunzip/releases/latest"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        >Releases (.tar.gz)</a
-                      >
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><strong>macOS (Intel)</strong></td>
-                    <td><code>x86_64-apple-darwin</code></td>
-                    <td>Signed &amp; notarized binary</td>
-                    <td>
-                      <a
-                        class="inline-link"
-                        href="https://github.com/BaseDatum/tunzip/releases/latest"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        >Releases (.tar.gz)</a
-                      >
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><strong>Linux (x86_64)</strong></td>
-                    <td><code>x86_64-unknown-linux-musl</code></td>
-                    <td>Static musl binary</td>
-                    <td>
-                      <a
-                        class="inline-link"
-                        href="https://github.com/BaseDatum/tunzip/releases/latest"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        >Releases (.tar.gz)</a
-                      >
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><strong>Linux (ARM64)</strong></td>
-                    <td><code>aarch64-unknown-linux-musl</code></td>
-                    <td>Static musl binary</td>
-                    <td>
-                      <a
-                        class="inline-link"
-                        href="https://github.com/BaseDatum/tunzip/releases/latest"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        >Releases (.tar.gz)</a
-                      >
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><strong>Windows (x64)</strong></td>
-                    <td><code>x86_64-pc-windows-msvc</code></td>
-                    <td>Standalone tunzip.exe</td>
-                    <td>
-                      <a
-                        class="inline-link"
-                        href="https://github.com/BaseDatum/tunzip/releases/latest"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        >Releases (.zip)</a
-                      >
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <div class="code-note" id="release-verify">
-              Every release publishes <code>SHA256SUMS</code>, a <code>minisign</code> signature
-              (<code>.minisig</code>), and GitHub Sigstore build-provenance attestations.
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 04 // QUICK START -->
-      <section class="section" id="quickstart" aria-labelledby="qs-title">
-        <div class="wrap">
-          <div class="section-head">
-            <div class="section-index">04 // QUICK START</div>
-            <div>
-              <h2 class="section-title" id="qs-title">Three commands to local-TLS HTTPS.</h2>
-              <p class="section-lead">
-                Generate your local keypair, optionally reserve a permanent subdomain, and expose any
-                local port or directory.
-              </p>
-            </div>
-          </div>
-
-          <div class="steps-list">
-            <div class="step-row">
-              <div class="step-num">STEP 01 // INIT</div>
-              <div class="step-copy">
-                <h3>Initialize local keys</h3>
-                <p>
-                  Creates two distinct Ed25519 keys (<code>mesh.key</code> and
-                  <code>engine.key</code>, mode <code>0600</code>) and writes starter
-                  <code>~/.config/tunzip/config.yaml</code>.
-                </p>
-              </div>
-              <div class="step-code">
-                <div class="code-bar">
-                  <span>INITIALIZE IDENTITY &amp; ACCEPT EDGE TERMS</span>
-                  <button class="copy-btn" type="button" data-copy data-copy-target="qs-1">
-                    Copy
-                  </button>
-                </div>
-                <pre class="code-pre"><code id="qs-1">tunzip init --accept-terms</code></pre>
-              </div>
-            </div>
-
-            <div class="step-row">
-              <div class="step-num">STEP 02 // RESERVE</div>
-              <div class="step-copy">
-                <h3>Reserve a name (optional)</h3>
-                <p>
-                  Claims <code>&lt;name&gt;.tun.zip</code>, creates a local P-256 key and CSR, and
-                  streams Let's Encrypt ACME DNS-01 progress until the certificate is installed.
-                </p>
-              </div>
-              <div class="step-code">
-                <div class="code-bar">
-                  <span>CLAIM SUBDOMAIN &amp; ISSUE LOCAL-KEY CERT</span>
-                  <button class="copy-btn" type="button" data-copy data-copy-target="qs-2">
-                    Copy
-                  </button>
-                </div>
-                <pre class="code-pre"><code id="qs-2">tunzip reserve orbital</code></pre>
-              </div>
-            </div>
-
-            <div class="step-row">
-              <div class="step-num">STEP 03 // SHARE</div>
-              <div class="step-copy">
-                <h3>Expose a port or folder</h3>
-                <p>
-                  Dials the blind edge over <code>iroh</code> QUIC, terminates TLS locally, and
-                  cleans up the published route automatically on <code>SIGINT</code>/<code>SIGTERM</code>.
-                </p>
-              </div>
-              <div class="step-code">
-                <div class="code-bar">
-                  <span>PUBLISH LOCALHOST:3000 OVER E2E HTTPS</span>
-                  <button class="copy-btn" type="button" data-copy data-copy-target="qs-3">
-                    Copy
-                  </button>
-                </div>
-                <pre class="code-pre"><code id="qs-3">tunzip share 3000</code></pre>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 05 // MCP SERVER -->
-      <section class="section" id="mcp" aria-labelledby="mcp-title">
-        <div class="wrap">
-          <div class="section-head">
-            <div class="section-index">05 // MODEL CONTEXT PROTOCOL</div>
-            <div>
-              <h2 class="section-title" id="mcp-title">
-                First-class MCP server for coding agents.
-              </h2>
-              <p class="section-lead">
-                Run <code>tunzip mcp --stdio</code> for zero-config local agent integration, or
-                <code>tunzip mcp --http 127.0.0.1:7799</code> with loopback DNS-rebinding guards and
-                Bearer authentication.
-              </p>
-            </div>
-          </div>
-
-          <div id="mcp-tabs">
-            <div class="tab-bar" role="tablist" aria-label="MCP client configurations">
-              <button
-                class="tab-btn"
-                type="button"
-                role="tab"
-                data-tab="claude"
-                aria-selected="true"
-                aria-controls="mcp-claude"
-              >
-                Claude Code
-              </button>
-              <button
-                class="tab-btn"
-                type="button"
-                role="tab"
-                data-tab="codex"
-                aria-selected="false"
-                aria-controls="mcp-codex"
-              >
-                Codex
-              </button>
-              <button
-                class="tab-btn"
-                type="button"
-                role="tab"
-                data-tab="cursor"
-                aria-selected="false"
-                aria-controls="mcp-cursor"
-              >
-                Cursor
-              </button>
-              <button
-                class="tab-btn"
-                type="button"
-                role="tab"
-                data-tab="theuth"
-                aria-selected="false"
-                aria-controls="mcp-theuth"
-              >
-                theuth
-              </button>
-            </div>
-
-            <div class="tab-panel" id="mcp-claude" role="tabpanel" data-panel="claude">
-              <div class="code-bar">
-                <span>CLAUDE CODE · CLI OR .MCP.JSON</span>
-                <button class="copy-btn" type="button" data-copy data-copy-target="cfg-claude">
-                  Copy
-                </button>
-              </div>
-              <pre class="code-pre"><code id="cfg-claude"># Add directly via Claude Code CLI:
-claude mcp add tunzip -- tunzip mcp --stdio
-
-# Or place in project .mcp.json:
-{
-  "mcpServers": {
-    "tunzip": {
-      "command": "tunzip",
-      "args": ["mcp", "--stdio"]
-    }
-  }
-}</code></pre>
-            </div>
-
-            <div class="tab-panel" id="mcp-codex" role="tabpanel" data-panel="codex" hidden>
-              <div class="code-bar">
-                <span>OPENAI CODEX · ~/.CODEX/CONFIG.TOML</span>
-                <button class="copy-btn" type="button" data-copy data-copy-target="cfg-codex">
-                  Copy
-                </button>
-              </div>
-              <pre class="code-pre"><code id="cfg-codex">[mcp_servers.tunzip]
-command = "tunzip"
-args = ["mcp", "--stdio"]</code></pre>
-            </div>
-
-            <div class="tab-panel" id="mcp-cursor" role="tabpanel" data-panel="cursor" hidden>
-              <div class="code-bar">
-                <span>CURSOR · .CURSOR/MCP.JSON</span>
-                <button class="copy-btn" type="button" data-copy data-copy-target="cfg-cursor">
-                  Copy
-                </button>
-              </div>
-              <pre class="code-pre"><code id="cfg-cursor">{
-  "mcpServers": {
-    "tunzip": {
-      "command": "tunzip",
-      "args": ["mcp", "--stdio"]
-    }
-  }
-}</code></pre>
-            </div>
-
-            <div class="tab-panel" id="mcp-theuth" role="tabpanel" data-panel="theuth" hidden>
-              <div class="code-bar">
-                <span>THEUTH · STANDALONE MCP BRIDGE</span>
-                <button class="copy-btn" type="button" data-copy data-copy-target="cfg-theuth">
-                  Copy
-                </button>
-              </div>
-              <pre class="code-pre"><code id="cfg-theuth">{
-  "mcpServers": {
-    "tunzip": {
-      "command": "tunzip",
-      "args": ["mcp", "--stdio"]
-    }
-  }
-}</code></pre>
-              <div class="code-note">
-                <a class="inline-link" href="https://theuth.io" target="_blank" rel="noopener noreferrer"
-                  >theuth</a
-                >
-                speaks the exact <code>theuth/share/1</code> blind-edge protocol natively; attach
-                <code>tunzip</code> whenever you want an isolated standalone identity or daemon.
-              </div>
-            </div>
-          </div>
-
-          <div class="sub-block">
-            <h3 class="sub-heading">Exposed MCP Tools (11 Typed Tools + Structured Output)</h3>
-            <div class="data-table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Tool Name</th>
-                    <th>Behavior</th>
-                    <th>Description</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><code>tunzip_status</code></td>
-                    <td><span class="tag">read-only</span></td>
-                    <td>
-                      Returns edge connection state, domain, <code>mesh_id</code>,
-                      <code>engine_id</code>, terms status, held names, and active shares.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><code>tunzip_terms_accept</code></td>
-                    <td><span class="tag tag-inv">elicit</span></td>
-                    <td>
-                      Presents edge <code>terms_url</code> &amp; <code>terms_rev</code> for human
-                      confirmation and records acceptance.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><code>tunzip_share_start</code></td>
-                    <td><span class="tag">progress</span><span class="tag">open-world</span></td>
-                    <td>
-                      Exposes a local port or directory. Streams edge/cert progress and returns the
-                      live HTTPS URL (and one-time password if requested).
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><code>tunzip_share_stop</code></td>
-                    <td><span class="tag">destructive</span></td>
-                    <td>Unpublishes one share by ID or host, or stops all routes mesh-wide.</td>
-                  </tr>
-                  <tr>
-                    <td><code>tunzip_share_list</code></td>
-                    <td><span class="tag">read-only</span></td>
-                    <td>
-                      Lists active shares with state, expiry, and byte counters (passwords always
-                      redacted).
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><code>tunzip_name_check</code></td>
-                    <td><span class="tag">read-only</span></td>
-                    <td>Checks availability and cooldown window for <code>&lt;name&gt;.tun.zip</code>.</td>
-                  </tr>
-                  <tr>
-                    <td><code>tunzip_name_reserve</code></td>
-                    <td><span class="tag tag-inv">elicit</span><span class="tag">progress</span></td>
-                    <td>
-                      Claims a reserved name, submits a local P-256 CSR, and streams ACME queue/ETA
-                      updates until issued.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><code>tunzip_name_list</code></td>
-                    <td><span class="tag">read-only</span></td>
-                    <td>Lists held random and reserved names with cert state and expiration.</td>
-                  </tr>
-                  <tr>
-                    <td><code>tunzip_name_release</code></td>
-                    <td><span class="tag">destructive</span><span class="tag tag-inv">elicit</span></td>
-                    <td>
-                      Releases a name, revokes its certificate, removes DNS, and starts the
-                      <code>max(30d, cert not_after)</code> cooldown.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><code>tunzip_name_rotate_cert</code></td>
-                    <td><span class="tag">progress</span></td>
-                    <td>
-                      Generates a fresh local P-256 keypair and rotates the cert (optional
-                      <code>compromised</code> revocation).
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><code>tunzip_name_transfer</code></td>
-                    <td><span class="tag">destructive</span><span class="tag tag-inv">elicit</span></td>
-                    <td>Creates a 7-day transfer offer to move a name to another <code>mesh_id</code>.</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="split-2 sub-block">
-            <div>
-              <h3 class="sub-heading">Subscribable Resources</h3>
-              <ul class="mono-list">
-                <li><code>tunzip://status</code><span>Live edge &amp; tunnel state</span></li>
-                <li><code>tunzip://shares</code><span>Active share collection</span></li>
-                <li><code>tunzip://shares/{id}</code><span>Single share telemetry</span></li>
-                <li><code>tunzip://names</code><span>Held names &amp; cert status</span></li>
-              </ul>
-            </div>
-            <div>
-              <h3 class="sub-heading">Built-in Prompts &amp; Safety</h3>
-              <ul class="mono-list">
-                <li><code>share-local-app</code><span>Guided port or dir exposure</span></li>
-                <li><code>claim-reserved-name</code><span>Check -&gt; terms -&gt; reserve -&gt; cert</span></li>
-                <li><code>notifications/progress</code><span>ACME queue &amp; dial streaming</span></li>
-                <li><code>CancellationToken</code><span>Zero leaked routes on abort</span></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 06 // CLI REFERENCE & YAML CONFIG -->
-      <section class="section" id="cli" aria-labelledby="cli-title">
-        <div class="wrap">
-          <div class="section-head">
-            <div class="section-index">06 // CLI &amp; CONFIG</div>
-            <div>
-              <h2 class="section-title" id="cli-title">
-                Predictable CLI surface. Clean 10-key YAML.
-              </h2>
-              <p class="section-lead">
-                Every subcommand accepts <code>--json</code> for deterministic scripting and
-                <code>--config &lt;path&gt;</code> (or <code>TUNZIP_CONFIG</code>).
-              </p>
-            </div>
-          </div>
-
-          <div class="data-table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Command</th>
-                  <th>Purpose</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>tunzip init [--edge &lt;ticket&gt;] [--accept-terms]</code></td>
-                  <td>Generate <code>mesh.key</code> &amp; <code>engine.key</code> (0600), write starter YAML, print mesh ID.</td>
-                </tr>
-                <tr>
-                  <td><code>tunzip terms [--accept]</code></td>
-                  <td>Show edge <code>terms_url</code> / <code>terms_rev</code> and record acceptance.</td>
-                </tr>
-                <tr>
-                  <td><code>tunzip reserve &lt;name&gt;</code></td>
-                  <td>Claim <code>&lt;name&gt;.tun.zip</code>, submit local CSR, wait for ACME cert issuance.</td>
-                </tr>
-                <tr>
-                  <td>
-                    <code>tunzip names [ls | check &lt;n&gt; | release &lt;n&gt; | primary &lt;n&gt; | rotate &lt;n&gt; [--compromised] | transfer &lt;n&gt; &lt;mesh&gt;]</code>
-                  </td>
-                  <td>Full name lifecycle: inspect, rotate local keys, transfer (7d offer), or release.</td>
-                </tr>
-                <tr>
-                  <td>
-                    <code>tunzip share &lt;port|dir&gt; [--name &lt;n&gt;] [--sub &lt;l&gt;] [--path &lt;/p&gt;] [--expires 8h] [--password] [--no-interstitial] [--detach]</code>
-                  </td>
-                  <td>
-                    Expose local TCP/HTTP port or static directory. Expiry: <code>1h</code>,
-                    <code>8h</code>, <code>24h</code>, or <code>7d</code>.
-                  </td>
-                </tr>
-                <tr>
-                  <td><code>tunzip ls</code></td>
-                  <td>List active shares with ID, URL, target, state, expiry, and traffic counters.</td>
-                </tr>
-                <tr>
-                  <td><code>tunzip stop &lt;id|host|all&gt;</code></td>
-                  <td>Unpublish one share or trigger mesh-wide stop (<code>POST /v1/mesh/stop</code>).</td>
-                </tr>
-                <tr>
-                  <td><code>tunzip status</code></td>
-                  <td>Show edge state, domain, mesh ID, engine ID, held names, and active shares.</td>
-                </tr>
-                <tr>
-                  <td><code>tunzip daemon</code></td>
-                  <td>Hold one shared iroh QUIC tunnel and local IPC socket for concurrent CLI &amp; MCP sessions.</td>
-                </tr>
-                <tr>
-                  <td><code>tunzip mcp [--stdio | --http 127.0.0.1:7799] [--token &lt;tok&gt;]</code></td>
-                  <td>Start the <code>rmcp</code> server (uses running daemon IPC if active, else embeds core).</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="sub-block">
-            <div class="tab-panel" style="border-top: 1px solid var(--line-strong);">
-              <div class="code-bar">
-                <span>~/.CONFIG/TUNZIP/CONFIG.YAML (UNIX) · %APPDATA%\TUNZIP\CONFIG.YAML (WINDOWS)</span>
-                <button class="copy-btn" type="button" data-copy data-copy-target="cfg-yaml">
-                  Copy
-                </button>
-              </div>
-              <pre class="code-pre"><code id="cfg-yaml">edge: default                  # "default" (pinned tun.zip live + standby) or "theuthedge..." ticket
-default_name: null             # preferred held name, e.g. "orbital"
-default_expiry: 8h             # 1h | 8h | 24h | 7d
-interstitial: true             # forced true when edge admission == open
-max_live: 8                    # local concurrent share cap
-data_dir: ~/.local/share/tunzip
-accepted_terms: {}             # { "&lt;edge_id&gt;": "&lt;terms_rev&gt;" }
-mcp_http_addr: 127.0.0.1:7799  # loopback-only Streamable HTTP address
-mcp_elicit_consent: true       # elicit confirmation on terms/reserve/release/transfer
-log_level: info</code></pre>
-              <div class="code-note">
-                Zero secrets live in YAML. <code>keys/mesh.key</code>, <code>keys/engine.key</code>,
-                <code>keys/cookie.key</code>, <code>keys/mcp.token</code>, and
-                <code>certs/&lt;domain&gt;/&lt;name&gt;/key.pem</code> are stored under
-                <code>data_dir</code> with <code>0600</code> permissions (owner-only DACL on Windows).
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 07 // HOW IT WORKS & SECURITY MODEL -->
-      <section class="section" id="security" aria-labelledby="sec-title">
-        <div class="wrap">
-          <div class="section-head">
-            <div class="section-index">07 // SECURITY MODEL</div>
-            <div>
-              <h2 class="section-title" id="sec-title">
-                Precise threat boundaries. No hand-waving.
-              </h2>
-              <p class="section-lead">
-                Because the edge routes TCP connections by SNI without decrypting TLS, here is the
-                exact split between metadata the edge must observe to route traffic and secrets it
-                cryptographically cannot access.
-              </p>
-            </div>
-          </div>
-
-          <div class="visibility-grid">
-            <div class="vis-panel">
-              <div class="vis-head">What the tun.zip Edge Sees</div>
-              <ul class="vis-list">
-                <li>
-                  <strong>TLS ClientHello SNI:</strong> The target hostname (e.g.
-                  <code>orbital.tun.zip</code>) needed to select your tunnel.
-                </li>
-                <li>
-                  <strong>Connection metadata:</strong> Visitor IP address, TCP connection start/end
-                  timing, and concurrent stream counts.
-                </li>
-                <li>
-                  <strong>Ciphertext volume:</strong> Encrypted ingress and egress byte counts used
-                  for metering and abuse rate shaping.
-                </li>
-                <li>
-                  <strong>Public cryptographic identity:</strong> Your public Ed25519
-                  <code>mesh_id</code> / <code>engine_id</code>, 24h delegation timestamps, and
-                  public PKCS#10 CSR / X.509 certificate chains.
-                </li>
-              </ul>
-            </div>
-
-            <div class="vis-panel vis-panel-blind">
-              <div class="vis-head">What the tun.zip Edge NEVER Sees</div>
-              <ul class="vis-list">
-                <li>
-                  <strong>Private keys:</strong> Neither your P-256 TLS key (<code>key.pem</code>)
-                  nor your Ed25519 identity keys (<code>mesh.key</code>, <code>engine.key</code>)
-                  ever leave disk.
-                </li>
-                <li>
-                  <strong>HTTP plaintext:</strong> Request paths, query strings, headers, cookies,
-                  bearer tokens, request/response bodies, and WebSocket payloads stay inside TLS 1.3.
-                </li>
-                <li>
-                  <strong>Share passwords:</strong> Verified locally on your machine using Argon2id
-                  and signed <code>__Host-</code> cookies.
-                </li>
-                <li>
-                  <strong>Unshared local state:</strong> Your filesystem, localhost ports, and
-                  unrouted services remain unreachable (cross-host requests receive
-                  <code>421 Misdirected Request</code>).
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="guards-grid">
-            <div class="guard-cell">
-              <h3>ACME DNS-01 + CAA Pinning</h3>
-              <p>
-                <code>tun.zip</code> publishes strict <code>issuewild</code> CAA records pinned to
-                the edge's Let's Encrypt <code>accounturi</code> and
-                <code>validationmethods=dns-01</code>, preventing unauthorized wildcard issuance.
-                Clients verify the leaf public key against local <code>key.pem</code> on every
-                renewal.
-              </p>
-            </div>
-            <div class="guard-cell">
-              <h3>Split Ed25519 Identity</h3>
-              <p>
-                The edge strictly enforces <code>mesh_key != engine_key</code>. Your owner
-                <code>mesh.key</code> signs short-lived 24h delegations (renewed at 12h) authorizing
-                your tunnel's <code>engine.key</code>, with pinned live + cold standby edge keys.
-              </p>
-            </div>
-            <div class="guard-cell">
-              <h3>Agent Defense in Depth</h3>
-              <p>
-                <code>PortGuard</code> refuses to expose <code>tunzip</code>'s own MCP HTTP
-                port/PID; race-free <code>DirPin</code> (<code>openat2</code> /
-                <code>O_NOFOLLOW</code>) blocks <code>$HOME</code>, dotfiles, and symlink escapes;
-                default share expiry is <code>8h</code>.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 08 // FAQ -->
-      <section class="section" id="faq" aria-labelledby="faq-title">
-        <div class="wrap">
-          <div class="section-head">
-            <div class="section-index">08 // FAQ</div>
-            <div>
-              <h2 class="section-title" id="faq-title">Operational details.</h2>
-              <p class="section-lead">
-                Straight answers on pricing, certificates, reserved names, and self-hosting.
-              </p>
-            </div>
-          </div>
-
-          <div class="faq-list">
-            <details class="faq-item" open>
-              <summary>Is tun.zip really free, and is an account required?</summary>
-              <div class="faq-body">
-                <p>
-                  Yes. <code>tunzip</code> is dual-licensed Apache-2.0 / MIT and the default
-                  <code>tun.zip</code> blind edge is completely free with open admission. Your
-                  identity is your local Ed25519 <code>mesh.key</code>—there is no email signup,
-                  OAuth login, or billing dashboard.
-                </p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>How can the edge get a TLS certificate without my private key?</summary>
-              <div class="faq-body">
-                <p>
-                  ACME does not require the ACME client to possess the certificate's private key—only
-                  a signed Certificate Signing Request (PKCS#10 CSR). Your machine generates the P-256
-                  private key locally, signs a CSR covering
-                  <code>[&lt;name&gt;.tun.zip, *.&lt;name&gt;.tun.zip]</code>, and sends only the
-                  CSR. The edge completes Let's Encrypt <code>dns-01</code> validation and returns
-                  the signed public certificate chain.
-                </p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>What happens if Let's Encrypt rate-limits new certificates?</summary>
-              <div class="faq-body">
-                <p>
-                  New-name certificate issuance draws from a shared weekly budget. When the queue is
-                  busy, the edge returns <code>202 CertPending</code> with live queue position and
-                  ETA over SSE; both the CLI and MCP tools stream progress automatically until the
-                  cert is ready. Renewals for existing names do not compete with new-name slots.
-                </p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>What are the rules for reserved names and cooldowns?</summary>
-              <div class="faq-body">
-                <p>
-                  Reserved names must match <code>[a-z0-9-]{3,32}</code> with no leading/trailing
-                  hyphens, no punycode (<code>xn--</code>), and no reserved system words. If you
-                  release a name, its certificate is revoked, DNS records are removed, and the name
-                  enters a cooldown of <code>max(30 days, certificate not_after)</code> to prevent
-                  immediate subdomain hijacking. Use <code>tunzip names transfer</code> for zero-gap
-                  ownership handoffs.
-                </p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>How is tunzip related to theuth?</summary>
-              <div class="faq-body">
-                <p>
-                  Both are built by
-                  <a class="inline-link" href="https://basedatum.com" target="_blank" rel="noopener noreferrer"
-                    >BaseDatum</a
-                  >. <code>tunzip</code> is a lightweight standalone client and MCP server speaking
-                  the exact <code>theuth/share/1</code> blind-edge protocol pioneered in
-                  <a class="inline-link" href="https://theuth.io" target="_blank" rel="noopener noreferrer"
-                    >theuth</a
-                  >, without requiring a full multi-device mesh.
-                </p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>Can I point tunzip at my own self-hosted blind edge?</summary>
-              <div class="faq-body">
-                <p>
-                  Yes. Set <code>edge: "theuthedge..."</code> in <code>config.yaml</code> or pass
-                  <code>tunzip init --edge &lt;ticket&gt;</code>. Any edge speaking
-                  <code>theuth/share/1</code> works out of the box.
-                </p>
-              </div>
-            </details>
-
-            <details class="faq-item">
-              <summary>How do I report phishing or abusive shares on *.tun.zip?</summary>
-              <div class="faq-body">
-                <p>
-                  Visit the <a class="inline-link" href="/abuse">Abuse &amp; Takedown page</a> or
-                  email <code>abuse@tun.zip</code> with the exact hostname and UTC timestamp. While
-                  the edge cannot inspect encrypted traffic, operators can immediately kill routes,
-                  ban offending names, revoke certificates, and delete DNS records.
-                </p>
-              </div>
-            </details>
+      <section class="sec" id="faq" aria-labelledby="faq-title">
+        <div class="wrap faq">
+          <div><p class="lbl">FAQ</p><h2 id="faq-title">Questions.</h2></div>
+          <div>
+            <details open><summary>Is it really free?</summary><p>Yes. No account, no card, no tiers. tunzip is open source under Apache-2.0 and MIT.</p></details>
+            <details><summary>Can you see my traffic?</summary><p>No. Your machine makes its own keys and decrypts everything itself. Our edge only sees which hostname a visitor asked for.</p></details>
+            <details><summary>How do I get a certificate without handing over my key?</summary><p>Your machine creates the key and sends only a signing request. We get the certificate from Let's Encrypt and send it back to you.</p></details>
+            <details><summary>Can I keep the same address?</summary><p>Yes. Reserve a name like orbital.tun.zip and it stays yours. Otherwise each share gets a random one.</p></details>
+            <details><summary>Can I run my own edge?</summary><p>Yes. Point tunzip at any compatible edge in its config file.</p></details>
           </div>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <div class="wrap">
-        <div class="footer-grid">
-          <div class="footer-brand">
-            <a class="brand" href="/">
-              <span class="brand-mark" aria-hidden="true">T</span>
-              <span>TUN.ZIP</span>
-            </a>
-            <p>
-              Free, agent-first blind-edge HTTPS tunnels. Private keys stay local; TLS terminates on
-              your machine.
-            </p>
-          </div>
-
-          <div class="footer-col">
-            <h4>Product</h4>
-            <ul>
-              <li><a href="#architecture">Blind-Edge Architecture</a></li>
-              <li><a href="#install">Install &amp; Releases</a></li>
-              <li><a href="#mcp">MCP Server</a></li>
-              <li><a href="#cli">CLI Reference</a></li>
-              <li><a href="#security">Security Model</a></li>
-            </ul>
-          </div>
-
-          <div class="footer-col">
-            <h4>Agents &amp; Source</h4>
-            <ul>
-              <li><a href="/llms.txt">llms.txt</a></li>
-              <li><a href="/llms-full.txt">llms-full.txt</a></li>
-              <li><a href="/install.sh">install.sh</a></li>
-              <li><a href="/install.ps1">install.ps1</a></li>
-              <li>
-                <a
-                  href="https://github.com/BaseDatum/tunzip"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  >GitHub (Apache-2.0 / MIT)</a
-                >
-              </li>
-            </ul>
-          </div>
-
-          <div class="footer-col">
-            <h4>Trust &amp; Ecosystem</h4>
-            <ul>
-              <li><a href="/terms">Terms of Service</a></li>
-              <li><a href="/abuse">Abuse Contact</a></li>
-              <li>
-                <a href="https://theuth.io" target="_blank" rel="noopener noreferrer">theuth</a>
-              </li>
-              <li>
-                <a href="https://basedatum.com" target="_blank" rel="noopener noreferrer"
-                  >BaseDatum</a
-                >
-              </li>
-            </ul>
-          </div>
+      <div class="wrap foot">
+        <div class="foot-brand">
+          <a class="wm wm-lg" href="/" aria-label="tunzip home">tun<svg class="wm-g" viewBox="0 0 64 64" fill="none" stroke="currentColor" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="24" stroke-width="7.5"/><circle cx="32" cy="37" r="10" stroke-width="6"/><circle cx="32" cy="38.5" r="4.4" fill="currentColor" stroke="none"/></svg>zip</a>
+          <small>Free HTTPS tunnels. Built by <a href="https://basedatum.com">BaseDatum</a>.</small>
         </div>
-
-        <div class="footer-bottom">
-          <span>
-            tun.zip — by
-            <a href="https://basedatum.com" target="_blank" rel="noopener noreferrer">BaseDatum</a>
-            · sibling to
-            <a href="https://theuth.io" target="_blank" rel="noopener noreferrer">theuth</a>
-          </span>
-          <span>Apache-2.0 / MIT · Local TLS · Zero Edge Decryption</span>
-        </div>
+        <nav class="foot-col" aria-label="Product">
+          <h2>Product</h2>
+          <a href="#how">How it works</a>
+          <a href="#install">Install</a>
+          <a href="#agents">For agents</a>
+        </nav>
+        <nav class="foot-col" aria-label="Docs">
+          <h2>Docs</h2>
+          <a href="https://github.com/BaseDatum/tunzip#readme">CLI</a>
+          <a href="#agents">MCP</a>
+          <a href="/llms.txt">llms.txt</a>
+        </nav>
+        <nav class="foot-col" aria-label="Legal">
+          <h2>Legal</h2>
+          <a href="/terms/">Terms</a>
+          <a href="/abuse/">Abuse</a>
+          <a href="https://github.com/BaseDatum/tunzip">GitHub</a>
+        </nav>
       </div>
     </footer>
 

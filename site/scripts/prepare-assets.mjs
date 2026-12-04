@@ -51,6 +51,7 @@ for (const filename of ["install.sh", "install.ps1"]) {
 }
 
 // 2. Render SVG -> PNG (og.png 1200x630 and apple-touch-icon.png 180x180) at build time.
+//    Both sources are fully outlined (no font dependency).
 async function renderSvgToPng(svgPath, pngPath, width) {
   const svg = readFileSync(svgPath, "utf8");
 
@@ -79,8 +80,10 @@ async function renderSvgToPng(svgPath, pngPath, width) {
 
 await renderSvgToPng(resolve(siteDir, "src/assets/og.svg"), resolve(publicDir, "og.png"), 1200);
 copyFileSync(resolve(siteDir, "src/assets/og.svg"), resolve(publicDir, "og.svg"));
+// apple-touch-icon: square black tile with the white M glyph (iOS rounds it itself).
+// Source is generated with the rest of the logo set by site/brand/source/build-brand.mjs.
 await renderSvgToPng(
-  resolve(publicDir, "favicon.svg"),
+  resolve(siteDir, "src/assets/apple-touch-icon.svg"),
   resolve(publicDir, "apple-touch-icon.png"),
   180
 );
