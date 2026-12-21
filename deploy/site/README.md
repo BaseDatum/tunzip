@@ -1,6 +1,8 @@
 # tun.zip Static Site Deployment (`deploy/site`)
 
-Static apex site for `https://tun.zip`, built from `site/` (Vite + TypeScript + Caddy 2) and deployed to namespace `tunzip-site` on the `rwx-dev` Kubernetes cluster behind the shared HAProxy ingress controller and `cert-manager`.
+Static apex site for `https://tun.zip`, built from `site/` (Vite + TypeScript + Caddy 2).
+
+**Live deployment:** the `tunzip-site` service of the theuth compose project on the droplet (`root@209.38.160.174`, `/srv/theuth/app`), fixed compose IP `172.30.0.15:8080`, behind the droplet's Caddy (`tun.zip { reverse_proxy … }`), with HAProxy routing the `tun.zip` / `www.tun.zip` SNI to Caddy. `tun.zip` and `www.tun.zip` resolve to the droplet. The `k8s/` manifests and Steps 1–2 below describe an alternative `rwx-dev` Kubernetes path that is **not** what serves `tun.zip` today.
 
 ## Files
 
@@ -105,43 +107,42 @@ curl -i http://127.0.0.1:8080/install.sh
 
 ---
 
-## Step 4: Deploy to `rwx-dev`
+## Step 4: Deploy to the droplet (live path)
 
-1. Preview rendered manifests:
+The compose service uses `${TUNZIP_SITE_IMAGE:-ghcr.io/basedatum/tunzip-site:main}`; `.env` does not override it, so a deploy is a pull of the CI-pushed `:main` tag. Touch **only** `tunzip-site`; `relay`, `iroh-relay`, `share-edge`, `haproxy` and `caddy` carry live traffic.
+
+1. Wait for the CI run on your commit to succeed and note the digest (CI pushes `main`, `latest` and `sha-<short>`):
    ```sh
-   kubectl kustomize deploy/site/k8s/rwx-dev
+   gh run list -R BaseDatum/tunzip --workflow site.yml -L 3
+   gh run watch <run-id> -R BaseDatum/tunzip --exit-status
    ```
 
-2. Create the namespace and copy `ghcr-secret` (if the GHCR package is private; skip if public):
+2. On the droplet, record the running image for rollback, then pull and recreate the site only:
    ```sh
-   kubectl apply -f deploy/site/k8s/rwx-dev/namespace.yaml
-   kubectl -n theuth get secret ghcr-secret -o json \
-     | jq 'del(.metadata.namespace,.metadata.resourceVersion,.metadata.uid,.metadata.creationTimestamp) | .metadata.namespace="tunzip-site"' \
-     | kubectl apply -f -
+   ssh root@209.38.160.174
+   cd /srv/theuth/app
+   cp -p .env .env.bak-$(date +%Y%m%d)-pre-tunzip-site
+   OLD=$(docker inspect --format '{{.Image}}' $(docker compose ps -q tunzip-site)); echo "$OLD"
+   docker tag "$OLD" ghcr.io/basedatum/tunzip-site:rollback-$(date +%Y%m%d)
+   docker compose pull tunzip-site
+   docker compose up -d --no-deps tunzip-site
+   docker compose ps
+   docker compose logs --tail 20 tunzip-site
    ```
+   (The `mkdir /config/caddy` / `/data/caddy: permission denied` log lines are expected: read-only container with tmpfs mounts; serving is unaffected.)
 
-3. Pin the image tag in `deploy/site/k8s/rwx-dev/kustomization.yaml` (e.g. `sha-<short>`) and apply:
-   ```sh
-   kubectl apply -k deploy/site/k8s/rwx-dev
-   ```
-
-4. Watch rollout and TLS certificate issuance:
-   ```sh
-   kubectl -n tunzip-site rollout status deploy/tunzip-site
-   kubectl -n tunzip-site get certificate,order,challenge,ingress,pods
-   ```
-
-5. Smoke test live HTTPS endpoints:
+3. Smoke test:
    ```sh
    curl -fsSI https://tun.zip/
-   curl -fsSI https://tun.zip/install.sh     # verify content-type: text/plain
-   curl -fsSI https://tun.zip/llms.txt
+   curl -sI https://www.tun.zip/ | head -1   # 301 -> https://tun.zip/
+   curl -fsSI https://tun.zip/install.sh     # content-type: text/plain
    curl -fsSI https://tun.zip/terms
-   curl -fsSI https://tun.zip/abuse
-   curl -fsSI https://tun.zip/og.png
+   curl -fsSI https://tun.zip/favicon.svg
    ```
 
-6. Confirm `share-edge` in `theuth-share` remains healthy and unaffected:
+4. Rollback: pin the previous image and recreate the site only:
    ```sh
-   kubectl -n theuth-share exec deploy/theuth-share-edge -- /theuth-share-edge admin status
+   echo 'TUNZIP_SITE_IMAGE=ghcr.io/basedatum/tunzip-site:rollback-<date>' >> .env
+   docker compose up -d --no-deps tunzip-site
    ```
+   Remove that line again before the next normal deploy.
