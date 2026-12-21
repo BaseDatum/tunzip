@@ -6,10 +6,11 @@ const N = 700;
 const BUCKETS = 16;
 
 // L glyph (glyph renders far above 48 px): outer r 26 / 3.5, inner ellipse (32,37) 13.5x12.5 / 2.6, dot r 4.2 at (32,42).
+// White rings on black; the centre dot is the lapis accent (bright, for dark backgrounds).
 function glyph(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number): void {
   const k = R / 26;
   ctx.strokeStyle = "#fff";
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = "#6f8fc0";
   ctx.lineWidth = 3.5 * k;
   ctx.beginPath();
   ctx.arc(cx, cy, R, 0, TAU);

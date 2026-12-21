@@ -1,5 +1,6 @@
 // tun.zip brand asset generator — "The dot".
-// Produces site/brand/* masters, site/public web icons and site/src/assets/{og,apple-touch-icon}.svg.
+// Produces site/brand/* masters (incl. one-colour/ and social-preview.png), site/public web icons
+// and site/src/assets/{og,apple-touch-icon}.svg.
 // Run from a scratch dir that has opentype.js + @resvg/resvg-js installed and fonts/ with:
 //   SpaceGrotesk-Bold.ttf, SpaceGrotesk-Regular.ttf (github.com/floriankarsten/space-grotesk, fonts/ttf/static)
 //   IBMPlexMono-Medium.ttf (github.com/IBM/plex, packages/plex-mono/fonts/complete/ttf)
@@ -27,6 +28,14 @@ const PLEX = load('IBMPlexMono-Medium.ttf');
 const r2 = (n) => Math.round(n * 100) / 100;
 const fmt = (n) => String(r2(n));
 
+// ---- colour ------------------------------------------------------------
+// Rings and type are black or white. The one accent is lapis, on the filled centre dot only:
+// deep on light backgrounds (black artwork), bright on dark backgrounds (white artwork).
+const LAPIS_DEEP = '#3c5a86';
+const LAPIS_BRIGHT = '#6f8fc0';
+// Dot colour for a given ring colour; anything else (e.g. the OG card's grey ghost mark) keeps one colour.
+const accent = (color) => ({ '#000000': LAPIS_DEEP, '#ffffff': LAPIS_BRIGHT })[color] ?? color;
+
 // ---- glyph -------------------------------------------------------------
 // 64x64 viewBox; outer ink extent is radius 27.75 for all three optical sizes.
 const GLYPH = {
@@ -40,24 +49,25 @@ function ring([cx, cy, rx, ry, sw]) {
     ? `<circle cx="${cx}" cy="${cy}" r="${rx}" stroke-width="${sw}"/>`
     : `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" stroke-width="${sw}"/>`;
 }
-// Glyph elements in 64-unit space. `cls` adds classes for the favicon colour-scheme switch.
-function glyphEls(size, color, cls = false) {
+// Glyph elements in 64-unit space. `dot` is the centre dot fill (default: the lapis accent for `color`;
+// pass `color` for a single-colour glyph). `cls` adds classes for the favicon colour-scheme switch.
+function glyphEls(size, color, dot = accent(color), cls = false) {
   const g = GLYPH[size];
   const [dx, dy, dr] = g.dot;
   const gc = cls ? ' class="s"' : '';
   const dc = cls ? ' class="f"' : '';
   return `<g fill="none" stroke="${color}"${gc}>${ring(g.outer)}${ring(g.inner)}</g>` +
-    `<circle cx="${dx}" cy="${dy}" r="${dr}" fill="${color}"${dc}/>`;
+    `<circle cx="${dx}" cy="${dy}" r="${dr}" fill="${dot}"${dc}/>`;
 }
 // Glyph placed so its 64-box occupies (x, y, box, box).
-function glyphAt(size, color, x, y, box) {
+function glyphAt(size, color, x, y, box, dot = accent(color)) {
   const s = box / 64;
-  return `<g transform="translate(${fmt(x)} ${fmt(y)}) scale(${+s.toFixed(6)})">${glyphEls(size, color)}</g>`;
+  return `<g transform="translate(${fmt(x)} ${fmt(y)}) scale(${+s.toFixed(6)})">${glyphEls(size, color, dot)}</g>`;
 }
 // Glyph centred at (cx, cy) with visible ink diameter `ink`.
-function glyphInk(size, color, cx, cy, ink) {
+function glyphInk(size, color, cx, cy, ink, dot = accent(color)) {
   const box = ink * 64 / (2 * INK_R);
-  return glyphAt(size, color, cx - box / 2, cy - box / 2, box);
+  return glyphAt(size, color, cx - box / 2, cy - box / 2, box, dot);
 }
 
 // ---- text layout ---------------------------------------------------------
@@ -115,12 +125,12 @@ function monoLockup(em, x0 = 0, base = 0) {
   const bbox = union(union(a.bbox, b.bbox), glyphBBox(gx, gy, gbox));
   return { d: a.d + b.d, glyph: { size: 'S', x: gx, y: gy, box: gbox }, bbox };
 }
-function lockupSvg(L, color, title) {
+function lockupSvg(L, color, title, dot = accent(color)) {
   const { x1, y1, x2, y2 } = L.bbox;
   const w = x2 - x1, h = y2 - y1;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${fmt(x1)} ${fmt(y1)} ${fmt(w)} ${fmt(h)}" width="${fmt(w)}" height="${fmt(h)}" role="img" aria-label="${title}">` +
     `<title>${title}</title><path fill="${color}" d="${L.d}"/>` +
-    glyphAt(L.glyph.size, color, L.glyph.x, L.glyph.y, L.glyph.box) + `</svg>\n`;
+    glyphAt(L.glyph.size, color, L.glyph.x, L.glyph.y, L.glyph.box, dot) + `</svg>\n`;
 }
 
 // ---- writers ---------------------------------------------------------------
@@ -159,6 +169,21 @@ for (const [name, c] of Object.entries(COLORS)) {
   png(mono, path.join(PNG, `tunzip-wordmark-mono-${name}@2x.png`), { mode: 'height', value: 128 });
 }
 
+// one-colour set: the same marks and lockups with the dot in the ring colour, for single-colour
+// reproduction (one-ink print, stamps, pinned-tab / mask icons).
+const ONE = path.join(BRAND, 'one-colour');
+fs.mkdirSync(ONE, { recursive: true });
+for (const [name, c] of Object.entries(COLORS)) {
+  for (const size of ['L', 'M', 'S']) {
+    w(path.join(ONE, `tunzip-mark-${size.toLowerCase()}-${name}-1c.svg`),
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="tun.zip">${glyphEls(size, c, c)}</svg>\n`);
+  }
+  for (const [suffix, size] of [['', 'L'], ['-m', 'M'], ['-s', 'S']]) {
+    w(path.join(ONE, `tunzip-wordmark${suffix}-${name}-1c.svg`), lockupSvg(wordmark(EM, size), c, 'tun.zip', c));
+  }
+  w(path.join(ONE, `tunzip-wordmark-mono-${name}-1c.svg`), lockupSvg(monoLockup(EM), c, 'TUN.ZIP', c));
+}
+
 // app icons (1024 master): rounded square r = 22.5%, M glyph ink = 65% of the side.
 function appIcon(bg, fg, side = 1024, { radius = 0.225, ink = 0.65, size = 'M' } = {}) {
   const rect = radius > 0
@@ -173,11 +198,11 @@ png(iconDark, path.join(PNG, 'tunzip-appicon-dark-512.png'), { mode: 'width', va
 png(appIcon('#ffffff', '#000000'), path.join(PNG, 'tunzip-appicon-light-512.png'), { mode: 'width', value: 512 });
 
 // ---- web outputs -----------------------------------------------------------
-// favicon.svg: S glyph, black on light chrome, white on dark chrome, transparent.
+// favicon.svg: S glyph, black on light chrome, white on dark chrome, transparent; lapis dot deep / bright.
 w(path.join(PUB, 'favicon.svg'),
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">` +
-  `<style>.s{stroke:#000}.f{fill:#000}@media (prefers-color-scheme:dark){.s{stroke:#fff}.f{fill:#fff}}</style>` +
-  glyphEls('S', '#000000', true) + `</svg>\n`);
+  `<style>.s{stroke:#000}.f{fill:${LAPIS_DEEP}}@media (prefers-color-scheme:dark){.s{stroke:#fff}.f{fill:${LAPIS_BRIGHT}}}</style>` +
+  glyphEls('S', '#000000', LAPIS_DEEP, true) + `</svg>\n`);
 
 // favicon.ico: white S glyph on a black rounded square, 16/32/48.
 const tmp = fs.mkdtempSync('/tmp/tzico-');
@@ -239,6 +264,20 @@ w(path.join(PUB, 'site.webmanifest'), JSON.stringify({
     `<path fill="#b8b8b8" d="${tagD}"/><path fill="#7d7d7d" d="${mono.d}"/></svg>\n`;
   w(path.join(ASSETS, 'og.svg'), og);
   console.log('og tagline lines:', lines);
+}
+
+// ---- GitHub social preview 1280x640 -------------------------------------------------
+// Black wordmark (L glyph, deep lapis dot) centred on white; ink 50% of the width.
+{
+  const W = 1280, H = 640;
+  const wm = wordmark(EM, 'L');
+  const k = (W * 0.5) / (wm.bbox.x2 - wm.bbox.x1);
+  const tx = W / 2 - k * (wm.bbox.x1 + wm.bbox.x2) / 2, ty = H / 2 - k * (wm.bbox.y1 + wm.bbox.y2) / 2;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">` +
+    `<rect width="${W}" height="${H}" fill="#ffffff"/>` +
+    `<g transform="translate(${fmt(tx)} ${fmt(ty)}) scale(${+k.toFixed(6)})"><path fill="#000000" d="${wm.d}"/>` +
+    glyphAt('L', '#000000', wm.glyph.x, wm.glyph.y, wm.glyph.box) + `</g></svg>\n`;
+  png(svg, path.join(BRAND, 'social-preview.png'), { mode: 'width', value: W });
 }
 
 fs.copyFileSync(new URL(import.meta.url).pathname, path.join(BRAND, 'source', 'build-brand.mjs'));

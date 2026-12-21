@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/brand/tunzip-wordmark-white.svg">
+    <source media="(prefers-color-scheme: light)" srcset="site/brand/tunzip-wordmark-black.svg">
+    <img alt="tun.zip" src="site/brand/tunzip-wordmark-black.svg" width="320">
+  </picture>
+</p>
+
 # tunzip
 
 Standalone blind-edge tunnel client and MCP server for [tun.zip](https://tun.zip).

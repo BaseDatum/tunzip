@@ -5,13 +5,15 @@
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
 
-/* tun.zip: pure black and white, greys only. */
+/* tun.zip: pure black and white, greys only. One accent: lapis, on the logo's centre dot only. */
 :root {
   --sans: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --pad: 32px;
   --max: 1440px;
   --rule: #1c1c1c;
+  --lapis-deep: #3c5a86; /* dot on light backgrounds */
+  --lapis-bright: #6f8fc0; /* dot on dark backgrounds */
 }
 
 *,
@@ -108,6 +110,11 @@ h3 {
   height: 0.5em;
   vertical-align: -0.02em;
   margin: 0 0.03em 0 0.04em;
+}
+
+/* The wordmark only appears on black (nav, footer), so the dot is lapis bright. */
+.wm-g .wm-dot {
+  fill: var(--lapis-bright);
 }
 
 .nav .wm,
