@@ -9,6 +9,7 @@ pub mod edge;
 pub mod engine;
 pub mod files;
 pub mod gate;
+#[cfg(feature = "ipc")]
 pub mod ipc;
 pub mod keys;
 pub mod page;
@@ -29,6 +30,7 @@ pub use contract::{
     TunzipService,
 };
 pub use engine::{CoreOptions, TunzipCore};
+#[cfg(feature = "ipc")]
 pub use ipc::{DaemonServer, ProxyService, default_socket_path};
 pub use keys::{Identity, load_or_create_mcp_token};
 pub use sources::register_own_port;

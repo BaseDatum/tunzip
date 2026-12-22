@@ -8,7 +8,13 @@ license.workspace = true
 description = "Core service contract, YAML configuration, and blind-edge tunnel engine for tunzip"
 
 [features]
-default = []
+default = ["engine", "cli-host"]
+engine = []
+cli-host = ["password-gate", "process-guard", "yaml-config", "ipc"]
+password-gate = ["dep:argon2"]
+process-guard = ["dep:listeners", "dep:libc"]
+yaml-config = ["dep:serde_yaml", "dep:dirs"]
+ipc = []
 # In-memory deterministic MockService for unit and MCP integration tests.
 mock = []
 
@@ -16,12 +22,12 @@ mock = []
 share-proto = { workspace = true }
 anyhow = { workspace = true }
 arc-swap = { workspace = true }
-argon2 = { workspace = true }
+argon2 = { workspace = true, optional = true }
 async-trait = { workspace = true }
 bytes = { workspace = true }
 cookie = { workspace = true }
 data-encoding = { workspace = true }
-dirs = { workspace = true }
+dirs = { workspace = true, optional = true }
 futures = { workspace = true }
 http = { workspace = true }
 http-body-util = { workspace = true }
@@ -29,8 +35,8 @@ hyper = { workspace = true }
 hyper-util = { workspace = true }
 iroh = { workspace = true }
 iroh-base = { workspace = true }
-libc = { workspace = true }
-listeners = { workspace = true }
+libc = { workspace = true, optional = true }
+listeners = { workspace = true, optional = true }
 mime_guess = { workspace = true }
 parking_lot = { workspace = true }
 ppp = { workspace = true }
@@ -40,7 +46,7 @@ rustls = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-serde_yaml = { workspace = true }
+serde_yaml = { workspace = true, optional = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }

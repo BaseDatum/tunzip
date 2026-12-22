@@ -69,8 +69,10 @@ impl ProcessCheck for AllowExternalPorts {
 
 /// [`ProcessCheck`] over the OS socket table (`listeners`: `proc_pidfdinfo` on macOS, `/proc` on
 /// Linux): refuses any TCP socket in `LISTEN` on `port` whose owner is this process or a descendant.
+#[cfg(feature = "process-guard")]
 pub struct ProcessTree;
 
+#[cfg(feature = "process-guard")]
 impl ProcessCheck for ProcessTree {
     fn owned_by_self(&self, port: u16) -> Option<bool> {
         let all = listeners::get_all().ok()?;
@@ -87,8 +89,10 @@ impl ProcessCheck for ProcessTree {
     }
 }
 
+#[cfg(feature = "process-guard")]
 const TREE_DEPTH: usize = 64;
 
+#[cfg(feature = "process-guard")]
 fn descends_from(mut pid: u32, root: u32) -> bool {
     for _ in 0..TREE_DEPTH {
         if pid == root {
@@ -102,7 +106,7 @@ fn descends_from(mut pid: u32, root: u32) -> bool {
     false
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(all(feature = "process-guard", target_os = "macos"))]
 fn parent_pid(pid: u32) -> Option<u32> {
     let mut info = std::mem::MaybeUninit::<libc::proc_bsdinfo>::zeroed();
     let size = std::mem::size_of::<libc::proc_bsdinfo>() as libc::c_int;
@@ -123,14 +127,14 @@ fn parent_pid(pid: u32) -> Option<u32> {
     Some(unsafe { info.assume_init() }.pbi_ppid)
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(feature = "process-guard", unix, not(target_os = "macos")))]
 fn parent_pid(pid: u32) -> Option<u32> {
     let s = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     let rest = s.get(s.rfind(')')? + 2..)?;
     rest.split_ascii_whitespace().nth(1)?.parse().ok()
 }
 
-#[cfg(not(unix))]
+#[cfg(all(feature = "process-guard", not(unix)))]
 fn parent_pid(_pid: u32) -> Option<u32> {
     None
 }
@@ -160,9 +164,13 @@ pub struct PortGuard {
 
 impl Default for PortGuard {
     fn default() -> Self {
+        #[cfg(feature = "process-guard")]
+        let process: Arc<dyn ProcessCheck> = Arc::new(ProcessTree);
+        #[cfg(not(feature = "process-guard"))]
+        let process: Arc<dyn ProcessCheck> = Arc::new(NoProcessCheck);
         Self {
             own: Arc::new(OwnListeners),
-            process: Arc::new(ProcessTree),
+            process,
         }
     }
 }
@@ -303,7 +311,7 @@ impl DirPin {
     }
 
     /// Verify the pinned directory has not been swapped out.
-    #[cfg(unix)]
+    #[cfg(all(unix, feature = "process-guard"))]
     pub fn check(&self) -> io::Result<()> {
         use std::os::unix::fs::{MetadataExt as _, OpenOptionsExt as _};
         let d = std::fs::OpenOptions::new()
@@ -320,8 +328,8 @@ impl DirPin {
         Ok(())
     }
 
-    /// Verify the canonical root is still a real directory at the same canonical path on non-Unix.
-    #[cfg(not(unix))]
+    /// Verify the canonical root is still a real directory at the same canonical path.
+    #[cfg(not(all(unix, feature = "process-guard")))]
     pub fn check(&self) -> io::Result<()> {
         let m = std::fs::symlink_metadata(&self.canon)?;
         if m.file_type().is_symlink()
@@ -332,6 +340,16 @@ impl DirPin {
                 io::ErrorKind::PermissionDenied,
                 "the shared folder was replaced after approval",
             ));
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt as _;
+            if m.dev() != self.dev || m.ino() != self.ino {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "the shared folder was replaced after approval",
+                ));
+            }
         }
         Ok(())
     }
@@ -346,9 +364,9 @@ impl DirPin {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(all(feature = "process-guard", target_os = "macos"))]
 const NOFOLLOW: i32 = libc::O_NOFOLLOW_ANY;
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(feature = "process-guard", unix, not(target_os = "macos")))]
 const NOFOLLOW: i32 = libc::O_NOFOLLOW;
 
 /// Per-request resolution of `url_path` below a canonical root. `None` → 404.
@@ -373,7 +391,7 @@ pub fn resolve(root: &Path, url_path: &str) -> Option<PathBuf> {
 }
 
 /// Open a canonical path without following symlinks and verify `fstat` matches `lstat`.
-#[cfg(unix)]
+#[cfg(all(unix, feature = "process-guard"))]
 pub fn open_nofollow(canon: &Path) -> io::Result<File> {
     use std::os::unix::fs::{MetadataExt as _, OpenOptionsExt as _};
     let f = std::fs::OpenOptions::new()
@@ -411,6 +429,37 @@ pub fn open_nofollow(canon: &Path) -> io::Result<File> {
             io::ErrorKind::PermissionDenied,
             "path changed under the share",
         ));
+    }
+    Ok(f)
+}
+
+/// Open a canonical path verifying metadata matches `symlink_metadata` when `process-guard` is disabled.
+#[cfg(not(any(all(unix, feature = "process-guard"), windows)))]
+pub fn open_nofollow(canon: &Path) -> io::Result<File> {
+    let named = std::fs::symlink_metadata(canon)?;
+    if named.file_type().is_symlink() || !named.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "path changed under the share",
+        ));
+    }
+    let f = std::fs::OpenOptions::new().read(true).open(canon)?;
+    let opened = f.metadata()?;
+    if !opened.is_file() || std::fs::canonicalize(canon)? != canon {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "path changed under the share",
+        ));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        if opened.dev() != named.dev() || opened.ino() != named.ino() {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "path changed under the share",
+            ));
+        }
     }
     Ok(f)
 }

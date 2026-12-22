@@ -1,19 +1,25 @@
 //! Local visitor gates: interstitial warning and argon2id password protection using signed
 //! `__Host-` cookies. Gate endpoints live under `/.tunzip/*` and are never forwarded upstream.
 
+#[cfg(feature = "password-gate")]
 use std::collections::HashMap;
 use std::net::IpAddr;
 use std::path::Path;
+#[cfg(feature = "password-gate")]
 use std::sync::atomic::{AtomicUsize, Ordering};
+#[cfg(feature = "password-gate")]
 use std::time::{Duration, Instant};
 
+#[cfg(feature = "password-gate")]
 use argon2::password_hash::{PasswordHash, PasswordHasher as _, PasswordVerifier as _, SaltString};
 use bytes::Bytes;
 use cookie::{Cookie, CookieJar, Key, SameSite};
 use http::header::{self, HeaderMap, HeaderValue};
 use http::{Method, Request, Response, StatusCode};
+#[cfg(feature = "password-gate")]
 use http_body_util::{BodyExt as _, Limited};
 use parking_lot::Mutex;
+#[cfg(feature = "password-gate")]
 use tokio::sync::Semaphore;
 
 use crate::files;
@@ -24,12 +30,16 @@ use crate::routes::{Access, Mount, normalize_host};
 /// Interstitial continue form target below a mount (never forwarded upstream).
 pub const CONTINUE_PATH: &str = "/.tunzip/continue";
 /// Password login form target below a mount (never forwarded upstream).
+#[cfg(feature = "password-gate")]
 pub const LOGIN_PATH: &str = "/.tunzip/login";
 /// Password attempts per visitor IP (/64 for IPv6) per minute.
+#[cfg(feature = "password-gate")]
 pub const ATTEMPTS_PER_MIN: u32 = 10;
 /// Concurrent argon2id verifications per engine.
+#[cfg(feature = "password-gate")]
 pub const HASHING: usize = 2;
 /// Waiting verifications beyond which the gate responds `429`.
+#[cfg(feature = "password-gate")]
 pub const HASH_QUEUE: usize = 16;
 
 /// Gate decision for an incoming request.
@@ -56,9 +66,13 @@ pub struct Operator {
 /// Interstitial and password gate state for a local engine.
 pub struct Gate {
     key: Key,
+    #[cfg(feature = "password-gate")]
     passwords: Mutex<HashMap<String, (String, String)>>,
+    #[cfg(feature = "password-gate")]
     attempts: Mutex<HashMap<IpAddr, (Instant, u32)>>,
+    #[cfg(feature = "password-gate")]
     hashing: Semaphore,
+    #[cfg(feature = "password-gate")]
     waiting: AtomicUsize,
     operator: Mutex<Operator>,
 }
@@ -76,16 +90,19 @@ pub fn load_key(path: &Path) -> anyhow::Result<Key> {
 }
 
 /// Generate a fresh random 20-char base32 password for a password-protected share.
+#[cfg(feature = "password-gate")]
 pub fn generate_password() -> String {
     random_base32()[..20].to_ascii_lowercase()
 }
 
+#[cfg(feature = "password-gate")]
 fn random_base32() -> String {
     let mut b = uuid::Uuid::new_v4().into_bytes().to_vec();
     b.extend(uuid::Uuid::new_v4().into_bytes());
     data_encoding::BASE32_NOPAD.encode(&b)
 }
 
+#[cfg(feature = "password-gate")]
 fn limiter_key(ip: IpAddr) -> IpAddr {
     match ip {
         IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
@@ -97,6 +114,7 @@ fn limiter_key(ip: IpAddr) -> IpAddr {
 }
 
 /// Hash `password` into an argon2id PHC string.
+#[cfg(feature = "password-gate")]
 pub fn hash_password(password: &str) -> anyhow::Result<String> {
     let salt_bytes = uuid::Uuid::new_v4().into_bytes();
     let salt =
@@ -107,6 +125,7 @@ pub fn hash_password(password: &str) -> anyhow::Result<String> {
         .to_string())
 }
 
+#[cfg(feature = "password-gate")]
 fn verify(password: &str, phc: &str) -> bool {
     let Ok(parsed) = PasswordHash::new(phc) else {
         return false;
@@ -120,6 +139,7 @@ fn seen_cookie(share: &str) -> String {
     format!("__Host-tunzip-seen-{share}")
 }
 
+#[cfg(feature = "password-gate")]
 fn pass_cookie(share: &str) -> String {
     format!("__Host-tunzip-{share}")
 }
@@ -129,9 +149,13 @@ impl Gate {
     pub fn new(key: Key) -> Self {
         Self {
             key,
+            #[cfg(feature = "password-gate")]
             passwords: Mutex::new(HashMap::new()),
+            #[cfg(feature = "password-gate")]
             attempts: Mutex::new(HashMap::new()),
+            #[cfg(feature = "password-gate")]
             hashing: Semaphore::new(HASHING),
+            #[cfg(feature = "password-gate")]
             waiting: AtomicUsize::new(0),
             operator: Mutex::new(Operator::default()),
         }
@@ -144,16 +168,23 @@ impl Gate {
 
     /// Install or remove a share's argon2id password hash.
     pub fn set_password(&self, share: &str, phc: Option<String>) {
-        let mut p = self.passwords.lock();
-        match phc {
-            Some(h) => {
-                if p.get(share).is_none_or(|(old, _)| *old != h) {
-                    p.insert(share.to_owned(), (h, random_base32()));
+        #[cfg(feature = "password-gate")]
+        {
+            let mut p = self.passwords.lock();
+            match phc {
+                Some(h) => {
+                    if p.get(share).is_none_or(|(old, _)| *old != h) {
+                        p.insert(share.to_owned(), (h, random_base32()));
+                    }
+                }
+                None => {
+                    p.remove(share);
                 }
             }
-            None => {
-                p.remove(share);
-            }
+        }
+        #[cfg(not(feature = "password-gate"))]
+        {
+            let _ = (share, phc);
         }
     }
 
@@ -195,6 +226,7 @@ impl Gate {
         HeaderValue::from_str(&c).unwrap_or_else(|_| HeaderValue::from_static(""))
     }
 
+    #[cfg(feature = "password-gate")]
     fn pass_value(&self, share: &str) -> Option<String> {
         let p = self.passwords.lock();
         p.get(share).map(|(_, token)| format!("{share}.{token}"))
@@ -205,11 +237,13 @@ impl Gate {
         if rest == CONTINUE_PATH && method == Method::POST {
             return Step::Continue;
         }
+        #[cfg(feature = "password-gate")]
         if rest == LOGIN_PATH && method == Method::POST {
             return Step::Login;
         }
         let navigate = method == Method::GET
             && headers.get("sec-fetch-mode").and_then(|v| v.to_str().ok()) == Some("navigate");
+        #[cfg(feature = "password-gate")]
         if m.access == Access::Password {
             let ok = match self.pass_value(&m.share) {
                 Some(want) => {
@@ -224,6 +258,13 @@ impl Gate {
                     text(StatusCode::UNAUTHORIZED, "password required")
                 });
             }
+        }
+        #[cfg(not(feature = "password-gate"))]
+        if m.access == Access::Password {
+            return Step::Respond(text(
+                StatusCode::FORBIDDEN,
+                "password-gate feature disabled",
+            ));
         }
         if m.interstitial
             && navigate
@@ -258,6 +299,7 @@ impl Gate {
     }
 
     /// Handle `POST /.tunzip/login` with per-IP rate limiting and bounded argon2id verification.
+    #[cfg(feature = "password-gate")]
     pub async fn login<B>(&self, m: &Mount, ip: IpAddr, req: Request<B>) -> Response<Body>
     where
         B: hyper::body::Body<Data = Bytes> + Send + 'static,
@@ -314,6 +356,23 @@ impl Gate {
         r
     }
 
+    /// Handle `POST /.tunzip/login` when the `password-gate` feature is disabled.
+    #[cfg(not(feature = "password-gate"))]
+    pub async fn login<B>(&self, m: &Mount, _ip: IpAddr, req: Request<B>) -> Response<Body>
+    where
+        B: hyper::body::Body<Data = Bytes> + Send + 'static,
+        B::Error: Into<BoxError>,
+    {
+        let nav = wants_html(req.headers());
+        let host = shown(m);
+        fail(
+            StatusCode::NOT_FOUND,
+            "password-gate feature disabled",
+            nav,
+            Some(&host),
+        )
+    }
+
     fn interstitial_page(&self, m: &Mount) -> String {
         let op = self.operator.lock().clone();
         page::interstitial(
@@ -329,6 +388,7 @@ fn shown(m: &Mount) -> String {
     format!("{}{}", normalize_host(&m.host), m.prefix)
 }
 
+#[cfg(feature = "password-gate")]
 fn password_page(m: &Mount, wrong: bool) -> String {
     page::password(&shown(m), &format!("{}{LOGIN_PATH}", m.prefix), wrong)
 }
@@ -346,6 +406,7 @@ fn same_origin(h: &HeaderMap) -> bool {
     h.get("sec-fetch-site").and_then(|v| v.to_str().ok()) == Some("same-origin")
 }
 
+#[cfg(feature = "password-gate")]
 fn form_field(body: &[u8], name: &str) -> Option<String> {
     let s = std::str::from_utf8(body).ok()?;
     s.split('&').find_map(|kv| {
@@ -378,6 +439,7 @@ fn form_field(body: &[u8], name: &str) -> Option<String> {
 mod tests {
     use super::*;
     use crate::contract::ShareTarget;
+    #[cfg(feature = "password-gate")]
     use http_body_util::Full;
 
     fn m(access: Access) -> Mount {
@@ -423,42 +485,45 @@ mod tests {
         h.insert(header::COOKIE, HeaderValue::from_str(&pair).unwrap());
         assert!(matches!(g.step(&mount, "/", &Method::GET, &h), Step::Pass));
 
-        let pm = Mount {
-            interstitial: false,
-            ..m(Access::Password)
-        };
-        g.set_password("s1", Some(hash_password("hunter22").unwrap()));
-        let req = |pw: &str, site: &'static str| {
-            Request::builder()
-                .method(Method::POST)
-                .uri(LOGIN_PATH)
-                .header("sec-fetch-site", site)
-                .body(Full::new(Bytes::from(format!("password={pw}"))))
+        #[cfg(feature = "password-gate")]
+        {
+            let pm = Mount {
+                interstitial: false,
+                ..m(Access::Password)
+            };
+            g.set_password("s1", Some(hash_password("hunter22").unwrap()));
+            let req = |pw: &str, site: &'static str| {
+                Request::builder()
+                    .method(Method::POST)
+                    .uri(LOGIN_PATH)
+                    .header("sec-fetch-site", site)
+                    .body(Full::new(Bytes::from(format!("password={pw}"))))
+                    .unwrap()
+            };
+            let ip: IpAddr = "198.51.100.1".parse().unwrap();
+            assert_eq!(
+                g.login(&pm, ip, req("hunter22", "cross-site"))
+                    .await
+                    .status(),
+                StatusCode::FORBIDDEN
+            );
+            assert_eq!(
+                g.login(&pm, ip, req("nope", "same-origin")).await.status(),
+                StatusCode::UNAUTHORIZED
+            );
+            let ok = g.login(&pm, ip, req("hunter22", "same-origin")).await;
+            assert_eq!(ok.status(), StatusCode::SEE_OTHER);
+            let pair = ok.headers()[header::SET_COOKIE]
+                .to_str()
                 .unwrap()
-        };
-        let ip: IpAddr = "198.51.100.1".parse().unwrap();
-        assert_eq!(
-            g.login(&pm, ip, req("hunter22", "cross-site"))
-                .await
-                .status(),
-            StatusCode::FORBIDDEN
-        );
-        assert_eq!(
-            g.login(&pm, ip, req("nope", "same-origin")).await.status(),
-            StatusCode::UNAUTHORIZED
-        );
-        let ok = g.login(&pm, ip, req("hunter22", "same-origin")).await;
-        assert_eq!(ok.status(), StatusCode::SEE_OTHER);
-        let pair = ok.headers()[header::SET_COOKIE]
-            .to_str()
-            .unwrap()
-            .split(';')
-            .next()
-            .unwrap()
-            .to_owned();
-        let mut h = nav();
-        h.insert(header::COOKIE, HeaderValue::from_str(&pair).unwrap());
-        assert!(matches!(g.step(&pm, "/", &Method::GET, &h), Step::Pass));
+                .split(';')
+                .next()
+                .unwrap()
+                .to_owned();
+            let mut h = nav();
+            h.insert(header::COOKIE, HeaderValue::from_str(&pair).unwrap());
+            assert!(matches!(g.step(&pm, "/", &Method::GET, &h), Step::Pass));
+        }
     }
 
     #[test]

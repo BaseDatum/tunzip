@@ -4,9 +4,13 @@
 //! permissions.
 
 use std::collections::BTreeMap;
+#[cfg(feature = "yaml-config")]
 use std::fs;
+#[cfg(feature = "yaml-config")]
 use std::io::Write;
-use std::path::{Path, PathBuf};
+#[cfg(feature = "yaml-config")]
+use std::path::Path;
+use std::path::PathBuf;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -94,13 +98,17 @@ pub struct Config {
 
 impl Default for Config {
     fn default() -> Self {
+        #[cfg(feature = "yaml-config")]
+        let data_dir = default_data_dir();
+        #[cfg(not(feature = "yaml-config"))]
+        let data_dir = PathBuf::from("tunzip-data");
         Self {
             edge: "default".to_owned(),
             default_name: None,
             default_expiry: Expiry::H8,
             interstitial: true,
             max_live: 8,
-            data_dir: default_data_dir(),
+            data_dir,
             accepted_terms: BTreeMap::new(),
             mcp_http_addr: "127.0.0.1:7799".to_owned(),
             mcp_elicit_consent: true,
@@ -112,6 +120,7 @@ impl Default for Config {
 impl Config {
     /// Resolves the default `config.yaml` path, honoring `TUNZIP_CONFIG`, then `$XDG_CONFIG_HOME`
     /// on Unix (`~/.config/tunzip/config.yaml` fallback) and `%APPDATA%\tunzip\config.yaml` on Windows.
+    #[cfg(feature = "yaml-config")]
     pub fn default_path() -> PathBuf {
         resolve_config_path_with(
             std::env::var_os(ENV_CONFIG_PATH),
@@ -126,6 +135,7 @@ impl Config {
     ///
     /// - When `explicit_path` is `Some(p)`, a missing file returns [`TunzipError::Config`].
     /// - When `explicit_path` is `None`, a missing file at the default path returns [`Config::default`].
+    #[cfg(feature = "yaml-config")]
     pub fn load(explicit_path: Option<&Path>) -> Result<Self, TunzipError> {
         match explicit_path {
             Some(path) => Self::load_from_path(path),
@@ -141,6 +151,7 @@ impl Config {
     }
 
     /// Loads and validates a YAML configuration file from `path`.
+    #[cfg(feature = "yaml-config")]
     pub fn load_from_path(path: &Path) -> Result<Self, TunzipError> {
         let raw = fs::read_to_string(path).map_err(|e| {
             TunzipError::Config(format!("failed to read config {}: {e}", path.display()))
@@ -151,6 +162,7 @@ impl Config {
     }
 
     /// Parses YAML text into a [`Config`], filling omitted keys with defaults.
+    #[cfg(feature = "yaml-config")]
     pub fn from_yaml_str(raw: &str) -> Result<Self, TunzipError> {
         if raw.trim().is_empty() {
             return Ok(Self::default());
@@ -160,12 +172,14 @@ impl Config {
     }
 
     /// Serializes this [`Config`] to YAML.
+    #[cfg(feature = "yaml-config")]
     pub fn to_yaml_string(&self) -> Result<String, TunzipError> {
         serde_yaml::to_string(self)
             .map_err(|e| TunzipError::Config(format!("failed to serialize configuration: {e}")))
     }
 
     /// Atomically saves this [`Config`] as YAML to `path`, creating parent directories as needed.
+    #[cfg(feature = "yaml-config")]
     pub fn save(&self, path: &Path) -> Result<(), TunzipError> {
         self.validate()?;
         let yaml = self.to_yaml_string()?;
@@ -207,12 +221,20 @@ impl Config {
 
     /// Returns [`Config::data_dir`] with any leading `~` or `~/` expanded against the home directory.
     pub fn expanded_data_dir(&self) -> PathBuf {
-        expand_tilde(&self.data_dir, dirs::home_dir().as_deref())
+        #[cfg(feature = "yaml-config")]
+        {
+            expand_tilde(&self.data_dir, dirs::home_dir().as_deref())
+        }
+        #[cfg(not(feature = "yaml-config"))]
+        {
+            self.data_dir.clone()
+        }
     }
 }
 
 /// Computes the default `data_dir`: `$XDG_DATA_HOME/tunzip` (`~/.local/share/tunzip`) on Unix,
 /// or the OS local data dir (`%LOCALAPPDATA%\tunzip`) on Windows.
+#[cfg(feature = "yaml-config")]
 pub fn default_data_dir() -> PathBuf {
     resolve_data_dir_with(
         std::env::var_os("XDG_DATA_HOME"),
@@ -222,6 +244,7 @@ pub fn default_data_dir() -> PathBuf {
     )
 }
 
+#[cfg(feature = "yaml-config")]
 fn resolve_config_path_with(
     tunzip_config: Option<std::ffi::OsString>,
     xdg_config_home: Option<std::ffi::OsString>,
@@ -250,6 +273,7 @@ fn resolve_config_path_with(
     PathBuf::from("tunzip.yaml")
 }
 
+#[cfg(feature = "yaml-config")]
 fn resolve_data_dir_with(
     xdg_data_home: Option<std::ffi::OsString>,
     os_data_dir: Option<PathBuf>,
@@ -272,6 +296,7 @@ fn resolve_data_dir_with(
     PathBuf::from(".tunzip")
 }
 
+#[cfg(feature = "yaml-config")]
 fn expand_tilde(path: &Path, home: Option<&Path>) -> PathBuf {
     let Some(home) = home else {
         return path.to_path_buf();
@@ -290,6 +315,7 @@ fn expand_tilde(path: &Path, home: Option<&Path>) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "yaml-config")]
     use std::ffi::OsString;
 
     use super::*;
@@ -325,6 +351,7 @@ mod tests {
         assert!(EdgeChoice::parse("theuthedgeNOPE").is_err());
     }
 
+    #[cfg(feature = "yaml-config")]
     #[test]
     fn yaml_roundtrip_and_partial_defaults() {
         let partial = r#"
@@ -353,6 +380,7 @@ accepted_terms:
         assert_eq!(reloaded, cfg);
     }
 
+    #[cfg(feature = "yaml-config")]
     #[test]
     fn save_and_load_from_disk() {
         let dir = tempfile::tempdir().unwrap();
@@ -374,6 +402,7 @@ accepted_terms:
         assert!(Config::load(Some(&missing)).is_err());
     }
 
+    #[cfg(feature = "yaml-config")]
     #[test]
     fn rejects_invalid_config() {
         assert!(Config::from_yaml_str("max_live: not-a-number").is_err());
@@ -385,6 +414,7 @@ accepted_terms:
         assert!(bad_edge.validate().is_err());
     }
 
+    #[cfg(feature = "yaml-config")]
     #[test]
     fn path_resolution_honors_env_xdg_and_windows() {
         // TUNZIP_CONFIG always wins (with tilde expansion).

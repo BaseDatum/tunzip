@@ -29,11 +29,15 @@ use crate::edge::{
     Timing,
 };
 use crate::files;
-use crate::gate::{Gate, Operator, generate_password, hash_password};
+use crate::gate::{Gate, Operator};
+#[cfg(feature = "password-gate")]
+use crate::gate::{generate_password, hash_password};
 use crate::keys::{CertStore, Identity, LocalNameKey, name_key};
 use crate::proxy::Proxy;
 use crate::routes::{Access, Mount, Table, normalize_host};
-use crate::sources::{DirPin, PortGuard, pin_root};
+use crate::sources::{DirPin, PortGuard};
+#[cfg(all(feature = "process-guard", feature = "yaml-config"))]
+use crate::sources::pin_root;
 use crate::state::LocalState;
 use crate::visitor::{self, Certs};
 
@@ -72,6 +76,7 @@ struct ShareEntry {
 
 struct EngineState {
     config: Config,
+    #[cfg_attr(not(feature = "yaml-config"), allow(dead_code))]
     config_path: Option<PathBuf>,
     local_state: LocalState,
     edge_state: EdgeState,
@@ -1123,6 +1128,7 @@ impl TunzipService for TunzipCore {
             st.config
                 .accepted_terms
                 .insert(edge.to_owned(), rev.to_owned());
+            #[cfg(feature = "yaml-config")]
             if let Some(ref cfg_path) = st.config_path {
                 st.config.save(cfg_path)?;
             }
@@ -1157,6 +1163,13 @@ impl TunzipService for TunzipCore {
         progress: ProgressSink,
     ) -> Result<ShareRecord, TunzipError> {
         // 1. Validate local target, sub-label, path prefix, and max_live cap.
+        #[cfg(not(feature = "password-gate"))]
+        if spec.password {
+            return Err(TunzipError::InvalidInput(
+                "password-gate feature disabled".into(),
+            ));
+        }
+
         let dir_pin = match &spec.target {
             ShareTarget::Port(port) => {
                 let g = self.shared.ports.clone();
@@ -1170,11 +1183,22 @@ impl TunzipService for TunzipCore {
                 None
             }
             ShareTarget::Dir(dir) => {
-                let data_dir = self.shared.data_dir.clone();
-                let home = dirs::home_dir();
-                let pin = pin_root(dir, &data_dir, home.as_deref())
-                    .map_err(|e| TunzipError::InvalidInput(e.to_string()))?;
-                Some(pin)
+                #[cfg(all(feature = "process-guard", feature = "yaml-config"))]
+                {
+                    let data_dir = self.shared.data_dir.clone();
+                    let home = dirs::home_dir();
+                    let pin = pin_root(dir, &data_dir, home.as_deref())
+                        .map_err(|e| TunzipError::InvalidInput(e.to_string()))?;
+                    Some(pin)
+                }
+                #[cfg(not(all(feature = "process-guard", feature = "yaml-config")))]
+                {
+                    let _ = dir;
+                    return Err(TunzipError::InvalidInput(
+                        "directory sharing requires the process-guard and yaml-config features"
+                            .into(),
+                    ));
+                }
             }
         };
 
@@ -1352,14 +1376,23 @@ impl TunzipService for TunzipCore {
         let expires_ms = Some(now.saturating_add(expiry.millis()));
 
         let password_plain = if spec.password {
-            let pw = generate_password();
-            let pw_clone = pw.clone();
-            let phc = tokio::task::spawn_blocking(move || hash_password(&pw_clone))
-                .await
-                .map_err(|e| TunzipError::Edge(e.to_string()))?
-                .map_err(|e| TunzipError::Edge(e.to_string()))?;
-            self.shared.gate.set_password(&share_id, Some(phc));
-            Some(pw)
+            #[cfg(feature = "password-gate")]
+            {
+                let pw = generate_password();
+                let pw_clone = pw.clone();
+                let phc = tokio::task::spawn_blocking(move || hash_password(&pw_clone))
+                    .await
+                    .map_err(|e| TunzipError::Edge(e.to_string()))?
+                    .map_err(|e| TunzipError::Edge(e.to_string()))?;
+                self.shared.gate.set_password(&share_id, Some(phc));
+                Some(pw)
+            }
+            #[cfg(not(feature = "password-gate"))]
+            {
+                return Err(TunzipError::InvalidInput(
+                    "password-gate feature disabled".into(),
+                ));
+            }
         } else {
             None
         };
@@ -1670,6 +1703,7 @@ impl TunzipService for TunzipCore {
             }
             if st.config.default_name.as_deref() == Some(released.name.as_str()) {
                 st.config.default_name = None;
+                #[cfg(feature = "yaml-config")]
                 if let Some(ref cfg_path) = st.config_path {
                     let _ = st.config.save(cfg_path);
                 }
@@ -1709,6 +1743,7 @@ impl TunzipService for TunzipCore {
             }
             st.local_state.primary_name = Some(name.clone());
             st.config.default_name = Some(name.clone());
+            #[cfg(feature = "yaml-config")]
             if let Some(ref cfg_path) = st.config_path {
                 st.config.save(cfg_path)?;
             }
