@@ -35,9 +35,9 @@ use crate::gate::{generate_password, hash_password};
 use crate::keys::{CertStore, Identity, LocalNameKey, name_key};
 use crate::proxy::Proxy;
 use crate::routes::{Access, Mount, Table, normalize_host};
-use crate::sources::{DirPin, PortGuard};
 #[cfg(all(feature = "process-guard", feature = "yaml-config"))]
 use crate::sources::pin_root;
+use crate::sources::{DirPin, PortGuard};
 use crate::state::LocalState;
 use crate::visitor::{self, Certs};
 
